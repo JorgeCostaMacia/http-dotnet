@@ -50,7 +50,7 @@ Programming-error exceptions (`ArgumentException`, `InvalidOperationException`â€
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 Depends on [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/) and the ASP.NET Core shared framework.
 

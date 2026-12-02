@@ -38,7 +38,7 @@ public sealed record CreateCustomerRequest(string Name)
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 
 ## About

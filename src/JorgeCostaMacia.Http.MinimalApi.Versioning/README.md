@@ -35,7 +35,7 @@ Configures URL-segment versioning (e.g. `/v1/resource`): sets the default versio
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 Depends on [Asp.Versioning.Http](https://www.nuget.org/packages/Asp.Versioning.Http/) and [Asp.Versioning.Mvc.ApiExplorer](https://www.nuget.org/packages/Asp.Versioning.Mvc.ApiExplorer/).
 

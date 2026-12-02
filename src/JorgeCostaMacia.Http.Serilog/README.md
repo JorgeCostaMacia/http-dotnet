@@ -35,7 +35,7 @@ The request-completion event is logged at **Error** for exceptions / 5xx, **Warn
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 Depends on [Serilog.AspNetCore](https://www.nuget.org/packages/Serilog.AspNetCore/) and the ASP.NET Core shared framework.
 
