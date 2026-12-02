@@ -27,7 +27,7 @@ The handler logs known exceptions (`DomainException`, `BadHttpRequestException`,
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 Depends on [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/), [Serilog](https://www.nuget.org/packages/Serilog/) and the ASP.NET Core shared framework.
 

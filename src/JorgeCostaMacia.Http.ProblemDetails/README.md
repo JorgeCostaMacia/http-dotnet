@@ -31,7 +31,7 @@ The `ProblemDetails` record (implementing `IResponseHttp`) is also provided as t
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 Depends on [JorgeCostaMacia.Http](https://www.nuget.org/packages/JorgeCostaMacia.Http/), [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/) and the ASP.NET Core shared framework.
 

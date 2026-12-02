@@ -5,19 +5,19 @@ ASP.NET Core building blocks — request/response abstractions, exception handli
 ## Layout
 
 - `src/<Package>/` — one package per folder. `test/<Package>.Tests/` — its tests. `assets/` — icons + social preview.
-- **3-tier `Directory.Build.props`**: **root** (repo identity — Authors / Company / Copyright / Repository — + the single lockstep `VersionPrefix`; TFM `net10.0`; ImplicitUsings, Nullable, AnalysisLevel, EnforceCodeStyleInBuild, TreatWarningsAsErrors, the NuGet audit; `IsPackable` false by default) → **`src/`** (`IsPackable` true, package-output: icon / readme / license, SourceLink, symbols, `GenerateDocumentationFile`, pack of LICENSE/COPYRIGHT/icon/README) → **`test/`** (test settings). Each `src` csproj declares **only** `Description` / `PackageTags`; everything else is inherited (don't restate it).
+- **3-tier `Directory.Build.props`**: **root** (repo identity — Authors / Company / Copyright / Repository — + the single lockstep `VersionPrefix`; TFMs `net10.0;net11.0`; ImplicitUsings, Nullable, AnalysisLevel, EnforceCodeStyleInBuild, TreatWarningsAsErrors, the NuGet audit; `IsPackable` false by default) → **`src/`** (`IsPackable` true, package-output: icon / readme / license, SourceLink, symbols, `GenerateDocumentationFile`, pack of LICENSE/COPYRIGHT/icon/README) → **`test/`** (test settings). Each `src` csproj declares **only** `Description` / `PackageTags`; everything else is inherited (don't restate it).
 
 ## Targets & stack
 
-- TFM: **`net10.0`**, single-target, declared once in the root props. net6/7/8/9 were dropped as they reached EOL — net9 in May 2026, net8 in November 2026. **No per-package override**: `Http.Exception` carried `net9.0;net10.0` for `ExceptionHandlerOptions.StatusCodeSelector` and `Http.OpenApi` was already `net10.0`-only for the native OpenAPI pipeline, and both restrictions stop being exceptions once the floor is net10. Being single-target is also what collapsed the per-TFM `PackageVersion Update` blocks in `Directory.Packages.props`, so there is now **one** version of every package — do not reintroduce either.
+- TFMs: **`net10.0;net11.0`**, the .NET versions that Microsoft supports, built from the same source and declared once in the root props. **No per-TFM conditional** (`#if NET11_0_OR_GREATER`): add one only when an API of the newer runtime is worth it, and say why. **No per-package override** and **one** version of every package: the `Microsoft.AspNetCore.*` and `Microsoft.Extensions.*` references stay on 10.x, the lowest that both targets need, and an application on .NET 11 raises them through its own references. Do not reintroduce per-TFM `PackageVersion Update` blocks.
 - ASP.NET Core deps via **`<FrameworkReference Include="Microsoft.AspNetCore.App" />`** (not the metapackage), so packages stay framework-aligned without pinning a runtime version.
-- Tests: **xUnit v4 (the `xunit.v3` package, 4.x) on Microsoft.Testing.Platform v2 (MTP)** — test projects are `OutputType=Exe`, and `dotnet test` runs MTP because the root **`global.json`** opts in (`"test": { "runner": "Microsoft.Testing.Platform" }`). MTP v2 dropped the VSTest bridge, so `TestingPlatformDotnetTestSupport` is gone and running the tests needs the **.NET 10 SDK**. Not MSTest, not VSTest.
+- Tests: **xUnit v4 (the `xunit.v3` package, 4.x) on Microsoft.Testing.Platform v2 (MTP)** — test projects are `OutputType=Exe`, `dotnet test` runs MTP because the root **`global.json`** opts in, and `xunit.runner.visualstudio` is referenced for IDE discovery, as `testing-dotnet` sets up. Running them needs the **.NET 11 SDK**, which builds both targets, and the **.NET 10 runtime** for the `net10.0` run.
 - Source is **UTF-8 without BOM** (`.editorconfig` `charset = utf-8`). camelCase locals, PascalCase types, I-prefixed interfaces. Copyright year stays **2023** (deliberate — don't bump).
 - **Explicit types everywhere — spell the type out.** Never `var`, never target-typed `new()`, never collection expressions `[]`: write `new Foo(...)`, `new byte[] { ... }`, `new List<T> { ... }`, `Array.Empty<T>()`. The `.editorconfig` sets all three to explicit, but only `var` is analyzer-enforced — `new()`/`[]` can't be flagged (the analyzer never reports the implicit form), so Develop (`dotnet-build-nuget` from github-workflows) guards target-typed `new(` and implicit `new[]` with a **grep step** that fails the build, and collection expressions `[…]` with a second one (`code-style-dotnet`'s pattern: attributes, indexers, array types and list patterns never match it). Do not introduce any of them. Lists follow the 120-column rule of `code-style-dotnet` — declarations and constructions vertical, long calls and comments wrapped. No primary constructors on classes; a positional record stays where its generated properties are the point (a JSON-bound request body). Full ruleset in `.editorconfig` (shared verbatim with the other JorgeCostaMacia.* repos).
 
 ## Dependencies — two kinds
 
-- **Cross-repo, on ddd-dotnet** (e.g. `Http.Exception` → `JorgeCostaMacia.DDD.Exception`): these are **`PackageReference` to the published ddd-dotnet packages**, version-pinned centrally in `Directory.Packages.props`. ddd-dotnet is a separate repo — never `ProjectReference` across repos. (The logging packages depend on the public `Serilog` / `Serilog.AspNetCore`, not on `JorgeCostaMacia.Serilog`.)
+- **Cross-repo, on ddd-dotnet** (e.g. `Http.Exception` → `JorgeCostaMacia.DDD.Exception`): these are **`PackageReference` to the published ddd-dotnet packages**, version-pinned centrally in `Directory.Packages.props` at the lowest version that both targets need (the first with a `net11.0` asset); an application raises it through its own reference. ddd-dotnet is a separate repo — never `ProjectReference` across repos. (The logging packages depend on the public `Serilog` / `Serilog.AspNetCore`, not on `JorgeCostaMacia.Serilog`.)
 - **Intra-repo, between `Http.*` packages** (e.g. `Http.ProblemDetails` → `Http`): **`ProjectReference`**. `dotnet pack` turns each `ProjectReference` into a NuGet `<dependency>` at the sibling's version, so the graph still ships in the nuspec — but you build against local source and **release everything together** (no phased, tier-by-tier publishing). Don't reintroduce `PackageReference` between same-repo packages.
 
 ## Dependencies — Central Package Management
@@ -32,28 +32,32 @@ A single **`<VersionPrefix>`** lives in the **root `Directory.Build.props`** —
 
 ## CI / publishing
 
-The three workflows call the reusable ones of [github-workflows](https://github.com/JorgeCostaMacia/github-workflows) (`@v1`): `develop.yml` runs `dotnet-build-nuget` on develop and PRs (the explicit-types and collection-expression greps, build, the `dotnet format` check, test, pack — no publish); `main.yml` runs the same build on a push to `main` and then pushes the `nuget` artifact to nuget.org with Trusted Publishing (`NuGet/login`, OIDC) — that job stays here because the nuget.org policy names this repo's `main.yml`; `release.yml` creates the GitHub Release of each `vX.Y.Z` tag, its notes the tag's `CHANGELOG.md` section. **The (central) `VersionPrefix` is the publish gate**: `--skip-duplicate` leaves an existing version alone, so only a release that moved it publishes.
+The workflows call the reusable ones of [github-workflows](https://github.com/JorgeCostaMacia/github-workflows) (`@v1`): `pull-request.yml` runs `github-pull-request` on every pull request to develop and main (a Conventional Commit title, and main only from develop or `hotfix/*`); `develop.yml` runs `dotnet-build-nuget` on develop and PRs (the explicit-types and collection-expression greps, build, the `dotnet format` check, test, pack — no publish); `main.yml` runs the same build on a push to `main` and then pushes the `nuget` artifact to nuget.org with Trusted Publishing (`NuGet/login`, OIDC) — that job stays here because the nuget.org policy names this repo's `main.yml`; `release.yml` creates the GitHub Release of each `vX.Y.Z` tag, its notes the tag's `CHANGELOG.md` section. The publish job runs in the **`nuget` environment**: it accepts only `main`, each publish shows under Deployments, and the nuget.org Trusted Publishing policy names it, so a token minted outside it cannot publish. Merging the release pull request into main is the approval to publish: the environment asks for no second one. **The (central) `VersionPrefix` is the publish gate**: `--skip-duplicate` leaves an existing version alone, so only a release that moved it publishes.
 
-## Branching & releases — GitFlow
+The actions that `main.yml` uses directly (`actions/download-artifact`, `NuGet/login`) are pinned by commit SHA, with the version as a comment, and the repository setting requires it. `.github/dependabot.yml` proposes the updates of the actions and of `Directory.Packages.props` to develop, with a 3-day wait, like the package age of `build-dotnet`.
 
-Use the **`gitflow` skill** for any branch/release work — never improvise.
+## Branching & releases — git-workflow
 
-- Feature/bugfix → `feature/`|`bugfix/<name>-<ts>` from develop → finish `--no-ff` into develop.
-- Release → `release/<version>` from develop → bump the **single** `VersionPrefix` in the **root** `Directory.Build.props` → Release Finish (merge develop+main, annotated tag `v<version>`, atomic push). One bump versions everything.
-- Use git's **default merge message** (`--no-ff --no-edit`, never `-m`).
+This repository follows the **`git-workflow` skill** of [agent-harness](https://github.com/JorgeCostaMacia/agent-harness) for every branch, pull request, release and tag — never improvise. `main` holds what is released and `develop` what comes next; nothing is committed to either directly, and the `main and develop` ruleset enforces it. Every pull request names its base.
+
+- Feature/bugfix → `feature/`|`bugfix/<name>-<ts>` from develop → pull request to develop, squashed. Its title is a Conventional Commit, because the squash turns it into the commit on develop.
+- Release → `release/<version>` from develop → bump the **single** `VersionPrefix` in the **root** `Directory.Build.props` (the one holding the solution identity — all packages version in lockstep), with the `CHANGELOG.md` entry when the version asks something of consumers → pull request to develop, squashed → pull request from develop to main, merged with a merge commit: the push to main publishes the packages → annotated tag `v<version>` on that merge commit, which creates the GitHub Release. One bump versions everything; the `ProjectReference` cross-deps follow automatically.
+- Hotfix → `hotfix/<name>-<ts>` from main → pull request to main, squashed → tag → back-merge pull request from main to develop, merged with a merge commit.
 - Branch prefixes only: `feature` / `bugfix` / `release` / `hotfix`.
+- The agent never pushes to main or develop, never merges a pull request unless the person asks for that merge, and gives the person the push command when a push is denied.
 
 ## Git etiquette
 
 - Commit under **your own identity** — don't hardcode anyone's name/email.
 - Keep history clean — **no** `Co-Authored-By` / AI-assistant trailers in commits or messages.
-- Merges use git's **default** message (see *Branching & releases* above).
+- Commit messages and pull request titles follow the `git-commit` skill (Conventional Commits).
+- Permissions: `.claude/settings.json` is a copy of [agent-settings](https://github.com/JorgeCostaMacia/agent-settings). It asks before a push, so the agent does every local step and gives the person the push command.
 
 ## Relevant skills
 
-Skills that apply to this repo — let them trigger, or invoke explicitly. The first group is from `jorgecostamacia-agent-skills` (each `-dotnet` skill brings the generic one it realizes); the rest from `dotnet-agent-skills` (the `dotnet/skills` marketplace).
+Skills that apply to this repo — let them trigger, or invoke explicitly. The first group is from `jorgecostamacia-code-skills` ([code-harness](https://github.com/JorgeCostaMacia/code-harness): each `-dotnet` skill brings the generic one it realizes) and `jorgecostamacia-agent-skills` ([agent-harness](https://github.com/JorgeCostaMacia/agent-harness): git, planning and writing); the rest from `dotnet-agent-skills` (the `dotnet/skills` marketplace).
 
-A skill listed here but missing on this machine is one command away: `claude plugin marketplace add JorgeCostaMacia/skills` (or `dotnet/skills`) once, then `claude plugin install <skill>@<marketplace>`.
+A skill listed here but missing on this machine is one command away: `claude plugin marketplace add JorgeCostaMacia/code-harness` (or `JorgeCostaMacia/agent-harness`, `dotnet/skills`) once, then `claude plugin install <plugin>@<marketplace>` (for example `dotnet@jorgecostamacia-code-skills`, `git@jorgecostamacia-agent-skills`).
 
 - **`validation-dotnet`** — the boundary side of the validation spec: request validators via standard FluentValidation DI, and the family `ValidationException` failure list that **`Http.ProblemDetails` renders as per-field errors** — read it before touching exception handling or ProblemDetails.
 - **`ddd-dotnet`** (with **`ddd`**) — the exception family this repo translates to HTTP: typed `NotFound` / `Exist` / `Validation` exceptions with their fixed UUIDv7 codes.
@@ -62,9 +66,10 @@ A skill listed here but missing on this machine is one command away: `claude plu
 - **`build-dotnet`** — the three-tier `Directory.Build.props`, the single `VersionPrefix`, CPM, the three-day package age, the NuGet audit as a build gate, the library's packing metadata, and the `nuget.config` base.
 - **`testing-dotnet`** (with **`testing`**) — xUnit v4 (the `xunit.v3` package) on Microsoft.Testing.Platform, the test project layout, the `TestServer` host suites with hand-written fakes.
 - **`clean-architecture-dotnet`** (with **`clean-architecture`**) / **`solid`** — these packages are the Presentation-side toolkit (thin delivery, transport mapping at the boundary) a host composes; design review of the public surface (middleware, `Use`/`Add` extensions, handlers).
-- **`gitflow`** — all branch/release work (see *Branching & releases* above).
+- **`git-workflow`** — all branch, pull request, release and tag work (see *Branching & releases* above).
+- **`git-commit`** / **`create-pull-request`** — commit messages and pull request bodies.
 - **`changelog`** — the `CHANGELOG.md` entry a release adds when it asks something of the packages' consumers (a major, a new requirement, a changed default, a renamed log message), written with the version bump, one paragraph per line: the Release takes that section as its notes.
-- **`code-style-md`** — how every `.md` here is written, the package READMEs included: one paragraph per line, never wrapped by hand.
+- **`markdown`** — how every `.md` here is written, the package READMEs included: one paragraph per line, never wrapped by hand.
 - **`dotnet-aspnetcore`** — the core domain here (Minimal APIs, middleware, ProblemDetails, OpenAPI, exception handling, API versioning).
 - **`dotnet-webapi`** — HTTP endpoint semantics, OpenAPI metadata, and error-handling shape for the Minimal-API surface these packages support.
 - **`dotnet`** — C# language server + general .NET development.
@@ -77,10 +82,10 @@ Not relevant to this repo (skip): `dotnet-ai`, `dotnet-maui`, `dotnet-blazor`, `
 
 ## Build & test
 
-```
+```bash
 dotnet format http-dotnet.slnx                  # apply .editorconfig (using order, whitespace) — run before committing
 dotnet build  http-dotnet.slnx -c Release
-dotnet test   http-dotnet.slnx -c Release       # MTP v2 via global.json (needs the .NET 10 SDK); --logger is VSTest-only (MTP0001)
+dotnet test   http-dotnet.slnx -c Release       # MTP v2 via global.json (needs the .NET 11 SDK and the .NET 10 runtime); --logger is VSTest-only (MTP0001)
 dotnet pack   http-dotnet.slnx -c Release        # packs all packable; tests are IsPackable=false
 ```
 
