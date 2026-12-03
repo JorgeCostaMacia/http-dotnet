@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/github/license/JorgeCostaMacia/http-dotnet.svg)](LICENSE.txt)
 [![Release](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml)
 
-Part of the `JorgeCostaMacia.*` family, alongside [ddd-dotnet](https://github.com/JorgeCostaMacia/ddd-dotnet) (whose exception hierarchy these handlers map to HTTP), [bus-dotnet](https://github.com/JorgeCostaMacia/bus-dotnet) (messaging), [quartz-dotnet](https://github.com/JorgeCostaMacia/quartz-dotnet) and [serilog-dotnet](https://github.com/JorgeCostaMacia/serilog-dotnet).
+Part of the `JorgeCostaMacia.*` family, alongside [ddd-dotnet](https://github.com/JorgeCostaMacia/ddd-dotnet) (whose exception hierarchy these handlers map to HTTP), [bus-dotnet](https://github.com/JorgeCostaMacia/bus-dotnet) (messaging), [quartz-dotnet](https://github.com/JorgeCostaMacia/quartz-dotnet) (Quartz.NET extensions) and [serilog-dotnet](https://github.com/JorgeCostaMacia/serilog-dotnet) (the Serilog baseline).
 
 An independent project: it builds on ASP.NET Core through its own extension points (extensions on the options and builders the host already writes, middleware and exception handlers) and is not affiliated with Microsoft or the ASP.NET Core project.
 
