@@ -9,4 +9,13 @@
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
 	</ItemGroup>
 
+	<!-- The XML comment generator of Microsoft.AspNetCore.OpenApi intercepts the AddOpenApi calls of this assembly,
+	     and this library makes none: the host calls AddOpenApi, with its own generator. Without this target the
+	     package ships that generated code, which never runs. -->
+	<Target Name="RemoveOpenApiXmlCommentGenerator" BeforeTargets="CoreCompile">
+		<ItemGroup>
+			<Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+		</ItemGroup>
+	</Target>
+
 </Project>
