@@ -4,7 +4,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/JorgeCostaMacia.Http.ForwardedHeaders.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.ForwardedHeaders/)
 [![Downloads](https://img.shields.io/nuget/dt/JorgeCostaMacia.Http.ForwardedHeaders.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.ForwardedHeaders/)
-[![Build](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml)
+[![Build](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml)
 [![License](https://img.shields.io/github/license/JorgeCostaMacia/http-dotnet.svg)](https://github.com/JorgeCostaMacia/http-dotnet/blob/main/LICENSE.txt)
 
 ---
