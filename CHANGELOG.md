@@ -2,6 +2,13 @@
 
 Every released version, newest first. Each entry starts with what a consumer of these packages has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 5.1.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [5.2.1](https://github.com/JorgeCostaMacia/http-dotnet/compare/v5.2.0...v5.2.1) (2026-12-03)
+
+
+### Fixed
+
+* **deps:** reference the packages of each target's own .NET ([#6](https://github.com/JorgeCostaMacia/http-dotnet/issues/6)) ([0d07c07](https://github.com/JorgeCostaMacia/http-dotnet/commit/0d07c0758dc45cea0a85124eb64abba5c9a8035b))
+
 ## [5.2.0](https://github.com/JorgeCostaMacia/http-dotnet/compare/v5.1.1...v5.2.0) (2026-12-03)
 
 
