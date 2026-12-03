@@ -7,8 +7,7 @@
 > Extensions for [ASP.NET Core](https://learn.microsoft.com/aspnet/core/) — request/response base contracts, RFC 7807 ProblemDetails with domain metadata, the exception handler, Serilog request logging, API versioning, OpenAPI and forwarded-headers defaults — each scoped to a single concern and shipped independently under `JorgeCostaMacia.Http.*`.
 
 [![License](https://img.shields.io/github/license/JorgeCostaMacia/http-dotnet.svg)](LICENSE.txt)
-[![Main](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml)
-[![Develop](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/develop.yml/badge.svg?branch=develop)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/develop.yml)
+[![Release](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml)
 
 Part of the `JorgeCostaMacia.*` family, alongside [ddd-dotnet](https://github.com/JorgeCostaMacia/ddd-dotnet) (whose exception hierarchy these handlers map to HTTP), [bus-dotnet](https://github.com/JorgeCostaMacia/bus-dotnet) (messaging), [quartz-dotnet](https://github.com/JorgeCostaMacia/quartz-dotnet) and [serilog-dotnet](https://github.com/JorgeCostaMacia/serilog-dotnet).
 
@@ -16,7 +15,7 @@ An independent project: it builds on ASP.NET Core through its own extension poin
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 ## Packages
 
@@ -33,7 +32,7 @@ The **.NET 10** SDK.
 
 ## Upgrading
 
-What each version asks of you, when it asks anything, is in [CHANGELOG.md](CHANGELOG.md).
+What each version asks of you, when it asks anything, and what it changes are in [CHANGELOG.md](CHANGELOG.md). Every merge to `main` also publishes a prerelease, `X.Y.Z-dev.<run>`, to try a change before its release; depend only on the stable versions.
 
 ## Contact
 

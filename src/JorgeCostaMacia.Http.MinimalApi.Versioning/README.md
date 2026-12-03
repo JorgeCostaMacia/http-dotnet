@@ -4,7 +4,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/JorgeCostaMacia.Http.MinimalApi.Versioning.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.MinimalApi.Versioning/)
 [![Downloads](https://img.shields.io/nuget/dt/JorgeCostaMacia.Http.MinimalApi.Versioning.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.MinimalApi.Versioning/)
-[![Build](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml)
+[![Build](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml)
 [![License](https://img.shields.io/github/license/JorgeCostaMacia/http-dotnet.svg)](https://github.com/JorgeCostaMacia/http-dotnet/blob/main/LICENSE.txt)
 
 ---
@@ -35,7 +35,7 @@ Configures URL-segment versioning (e.g. `/v1/resource`): sets the default versio
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 Depends on [Asp.Versioning.Http](https://www.nuget.org/packages/Asp.Versioning.Http/) and [Asp.Versioning.Mvc.ApiExplorer](https://www.nuget.org/packages/Asp.Versioning.Mvc.ApiExplorer/).
 

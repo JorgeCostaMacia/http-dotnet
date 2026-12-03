@@ -4,7 +4,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/JorgeCostaMacia.Http.ProblemDetails.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.ProblemDetails/)
 [![Downloads](https://img.shields.io/nuget/dt/JorgeCostaMacia.Http.ProblemDetails.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.ProblemDetails/)
-[![Build](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml)
+[![Build](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml)
 [![License](https://img.shields.io/github/license/JorgeCostaMacia/http-dotnet.svg)](https://github.com/JorgeCostaMacia/http-dotnet/blob/main/LICENSE.txt)
 
 ---
@@ -25,16 +25,13 @@ builder.Services.AddProblemDetails(options => options.WithDefaults());
 
 Every error response gets `requestId`, `traceId` and `nodeId`. A `DomainException` contributes its aggregate metadata (and, for a `ValidationException`, a per-field `errors` dictionary); a `BadHttpRequestException` contributes `errors` describing missing/invalid JSON fields. All keys follow the app's configured `JsonNamingPolicy`.
 
-> **Note:** to have Minimal-API model-binding failures (missing/invalid request body) reach this handler as a `BadHttpRequestException` — instead of a bare `400` with no body — enable it on the app:
-> ```csharp
-> builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
-> ```
+> **Note:** to have Minimal-API model-binding failures (missing/invalid request body) reach this handler as a `BadHttpRequestException` — instead of a bare `400` with no body — enable it on the app: ```csharp builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true); ```
 
 The `ProblemDetails` record (implementing `IResponseHttp`) is also provided as the canonical response shape for documentation and typed clients.
 
 ## Requirements
 
-The **.NET 10** SDK.
+The **.NET 10** or **.NET 11** SDK.
 
 Depends on [JorgeCostaMacia.Http](https://www.nuget.org/packages/JorgeCostaMacia.Http/), [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/) and the ASP.NET Core shared framework.
 

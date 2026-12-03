@@ -4,7 +4,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/JorgeCostaMacia.Http.OpenApi.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.OpenApi/)
 [![Downloads](https://img.shields.io/nuget/dt/JorgeCostaMacia.Http.OpenApi.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.OpenApi/)
-[![Build](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/main.yml)
+[![Build](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/JorgeCostaMacia/http-dotnet/actions/workflows/release.yml)
 [![License](https://img.shields.io/github/license/JorgeCostaMacia/http-dotnet.svg)](https://github.com/JorgeCostaMacia/http-dotnet/blob/main/LICENSE.txt)
 
 ---
@@ -28,7 +28,7 @@ Registers `ProblemDetailsSchemaTransformer`, which adds `errors`, `requestId`, `
 
 ## Requirements
 
-**.NET 10** — uses the native `Microsoft.AspNetCore.OpenApi` (10.x) generation pipeline.
+**.NET 10** or **.NET 11** — uses the native `Microsoft.AspNetCore.OpenApi` (10.x) generation pipeline, on both.
 
 Depends on [Microsoft.AspNetCore.OpenApi](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/) (which brings the ASP.NET Core shared framework transitively).
 
