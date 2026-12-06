@@ -15,7 +15,7 @@ An independent project: it builds on ASP.NET Core through its own extension poin
 
 ## Requirements
 
-The **.NET 10** or **.NET 11** SDK.
+A project on **.NET 10** or **.NET 11**.
 
 ## Packages
 

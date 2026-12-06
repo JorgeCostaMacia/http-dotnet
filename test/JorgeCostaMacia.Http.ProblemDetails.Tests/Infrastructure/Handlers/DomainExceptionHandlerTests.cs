@@ -8,9 +8,9 @@ namespace JorgeCostaMacia.Http.ProblemDetails.Tests.Infrastructure.Handlers;
 
 file sealed class TestDomainException : DomainException
 {
-    public TestDomainException(string? message = null) : base(
+    public TestDomainException(string? message = null, string? aggregateType = null) : base(
         null,
-        null,
+        aggregateType,
         null,
         null,
         null,
@@ -52,6 +52,25 @@ public sealed class DomainExceptionHandlerTests
         Assert.Equal(exception.AggregateCode, ctx.ProblemDetails.Extensions["aggregateCode"]);
         // the VALUE travels raw, keys are camelCased
         Assert.Equal("DomainException", ctx.ProblemDetails.Extensions["aggregateType"]);
+    }
+
+    [Theory]
+    [InlineData("Shop.Orders.OrderNotFoundException", "OrderNotFoundException")]
+    [InlineData("Shop.Orders.Errors+OrderNotFoundException", "OrderNotFoundException")]
+    [InlineData(
+        "Shop.NotFoundException`1[[Shop.Order, Shop, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+        "NotFoundException`1")]
+    [InlineData("OrderNotFoundException", "OrderNotFoundException")]
+    public void Handle_WithAnAggregateType_WritesTheShortNameOfTheType(string aggregateType, string expected)
+    {
+        Microsoft.AspNetCore.Http.ProblemDetailsContext ctx = Context();
+
+        DomainExceptionHandler.Handle(
+            ctx,
+            new TestDomainException("boom", aggregateType),
+            JsonNamingPolicy.CamelCase);
+
+        Assert.Equal(expected, ctx.ProblemDetails.Extensions["aggregateType"]);
     }
 
     [Fact]

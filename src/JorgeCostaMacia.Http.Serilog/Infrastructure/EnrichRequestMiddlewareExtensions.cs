@@ -9,8 +9,8 @@ public static class EnrichRequestMiddlewareExtensions
     /// <summary>
     /// Adds <see cref="EnrichRequestMiddleware"/> to the request pipeline.
     /// </summary>
-    /// <param name="app">The <see cref="WebApplication"/> to configure.</param>
+    /// <param name="app">The application builder to configure.</param>
     /// <returns>The <see cref="IApplicationBuilder"/>, to allow method chaining.</returns>
-    public static IApplicationBuilder UseEnrichRequestMiddleware(this WebApplication app) =>
+    public static IApplicationBuilder UseEnrichRequestMiddleware(this IApplicationBuilder app) =>
         app.UseMiddleware<EnrichRequestMiddleware>();
 }

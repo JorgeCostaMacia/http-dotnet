@@ -31,11 +31,18 @@ app.UseSerilogRequestLogging(options => options.WithDefaults());   // one "Reque
 
 The request-completion event is logged at **Error** for exceptions / 5xx, **Warning** for 4xx, and **Information** otherwise.
 
-> **Note:** the enrichment logs the **complete request body** of POST/PUT/PATCH requests, by design (structured, queryable payloads in your log store). Anything the client sends — including credentials, if your API receives them in bodies — reaches the sink, and memory usage grows with the body size, so bound requests upstream (e.g. nginx `client_max_body_size` and per-IP limits) and keep authentication in headers or an external IdP.
+The enrichment logs the request body of POST, PUT and PATCH requests, so the payload is queryable in your log store:
+
+- Only a text body is read: JSON (`application/json` and `+json`), XML (`application/xml` and `+xml`), `text/*` and `application/x-www-form-urlencoded`. Any other body, such as an upload, is never read: the log writes its media type and size, `[multipart/form-data, 52431 bytes]`.
+- A text body is logged up to 1 MB. A longer one is cut there and ends with `…[truncated, N bytes]`, where N is its whole size.
+- In a JSON body, a form body and the query string, the values of the fields that carry a secret are logged as `***`. A field carries a secret when its name, in any case and without `-` or `_`, contains `password`, `passwd`, `pwd`, `secret`, `token`, `apikey`, `authorization` or `credential`: `{"user":"ana","password":"***"}`, `?page=2&access_token=***`. A value that is an object or an array is hidden whole. An XML or plain-text body is logged as it is.
+- Headers are not logged, except `User-Agent` and `X-Request-ID`, so `Authorization` and `Cookie` never reach the sink.
+
+Bound the request size upstream (for example nginx `client_max_body_size`): the endpoint still reads the whole body.
 
 ## Requirements
 
-The **.NET 10** or **.NET 11** SDK.
+A project on **.NET 10** or **.NET 11**.
 
 Depends on [Serilog.AspNetCore](https://www.nuget.org/packages/Serilog.AspNetCore/) and the ASP.NET Core shared framework.
 

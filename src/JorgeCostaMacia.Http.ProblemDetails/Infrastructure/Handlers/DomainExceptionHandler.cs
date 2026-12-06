@@ -38,7 +38,7 @@ internal static class DomainExceptionHandler
         // the naming policy converts JSON KEYS; the type name is a data VALUE and travels raw, so
         // clients and log correlation (which logs it raw) always see the same spelling.
         ctx.ProblemDetails.Extensions[namingPolicy.ConvertName("AggregateType")] =
-            exception.AggregateType.Split('.').Last();
+            TypeName(exception.AggregateType);
 
         if (exception is ValidationException ex)
         {
@@ -49,5 +49,21 @@ internal static class DomainExceptionHandler
         {
             ctx.ProblemDetails.Extensions[namingPolicy.ConvertName("Errors")] = null;
         }
+    }
+
+    /// <summary>
+    /// The short name of a type from its full name, by the rule of the <c>Type.Name</c> of ddd-dotnet: the
+    /// generic arguments (from the first <c>[</c>) go, then the namespace and any declaring type (up to the
+    /// last <c>.</c> or <c>+</c>). <c>Shop.Orders.Order</c> gives <c>Order</c>, <c>Shop.Outer+Nested</c>
+    /// gives <c>Nested</c>, and <c>Shop.Box`1[[System.Int32, …]]</c> gives <c>Box`1</c>.
+    /// </summary>
+    /// <param name="aggregateType">The full name of the type.</param>
+    /// <returns>The short name of the type.</returns>
+    private static string TypeName(string aggregateType)
+    {
+        int generic = aggregateType.IndexOf('[', StringComparison.Ordinal);
+        string name = generic < 0 ? aggregateType : aggregateType[..generic];
+
+        return name[(name.LastIndexOfAny(new char[] { '.', '+' }) + 1)..];
     }
 }
