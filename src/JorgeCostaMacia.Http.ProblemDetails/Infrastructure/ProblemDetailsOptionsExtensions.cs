@@ -28,12 +28,24 @@ public static class ProblemDetailsOptionsExtensions
     /// <see cref="Microsoft.AspNetCore.Mvc.ValidationProblemDetails"/> (in which case its own <c>Errors</c>
     /// dictionary, populated by ASP.NET Core's model validation, is left untouched). All keys are converted
     /// through the application's configured <see cref="JsonSerializerOptions.PropertyNamingPolicy"/>.
+    /// <para>
+    /// A <see cref="ProblemDetailsOptions.CustomizeProblemDetails"/> that the host set before this call is kept
+    /// and runs after these defaults, so the host can add to them or change them.
+    /// </para>
     /// </summary>
     /// <param name="options">The options to configure.</param>
     /// <returns>The same <paramref name="options"/>, for chaining.</returns>
     public static ProblemDetailsOptions WithDefaults(this ProblemDetailsOptions options)
     {
-        options.CustomizeProblemDetails = Customize;
+        Action<Microsoft.AspNetCore.Http.ProblemDetailsContext>? host = options.CustomizeProblemDetails;
+
+        options.CustomizeProblemDetails = host is null
+            ? Customize
+            : context =>
+            {
+                Customize(context);
+                host(context);
+            };
 
         return options;
     }

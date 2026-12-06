@@ -91,6 +91,34 @@ public sealed class SerilogMiddlewareTests
     }
 
     [Fact]
+    public async Task UseEnrichRequestMiddleware_InsideABranch_LogsTheRequestOfTheBranch()
+    {
+        Log.Logger = new LoggerConfiguration().Enrich.FromLogContext().WriteTo.Sink(_sink).CreateLogger();
+        WebApplicationBuilder builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddSerilog();
+        WebApplication app = builder.Build();
+        app.UseWhen(
+            context => context.Request.Path.StartsWithSegments("/api", StringComparison.Ordinal),
+            branch => branch.UseBodyBufferMiddleware().UseEnrichRequestMiddleware());
+        app.UseSerilogRequestLogging(options => options.WithDefaults());
+        app.MapPost("/api/echo", () => Results.Ok());
+
+        await using (app)
+        {
+            await app.StartAsync(TestContext.Current.CancellationToken);
+
+            await app.GetTestClient().PostAsync(
+                "/api/echo",
+                new StringContent("{\"name\":\"pepe\"}", Encoding.UTF8, "application/json"),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal("{\"name\":\"pepe\"}", ((ScalarValue)Completion().Properties["RequestBody"]).Value);
+        }
+    }
+
+    [Fact]
     public async Task WithDefaults_WithANotFoundResponse_LogsTheCompletionAtWarning()
     {
         (WebApplication app, HttpClient client) = await App();

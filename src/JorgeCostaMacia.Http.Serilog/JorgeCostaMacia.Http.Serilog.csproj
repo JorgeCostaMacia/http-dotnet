@@ -13,4 +13,8 @@
 		<PackageReference Include="Serilog.AspNetCore" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="JorgeCostaMacia.Http.Serilog.Tests" />
+	</ItemGroup>
+
 </Project>

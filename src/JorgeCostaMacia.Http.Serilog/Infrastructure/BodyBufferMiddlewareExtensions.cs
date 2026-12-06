@@ -9,8 +9,8 @@ public static class BodyBufferMiddlewareExtensions
     /// <summary>
     /// Adds <see cref="BodyBufferMiddleware"/> to the request pipeline.
     /// </summary>
-    /// <param name="app">The <see cref="WebApplication"/> to configure.</param>
+    /// <param name="app">The application builder to configure.</param>
     /// <returns>The <see cref="IApplicationBuilder"/>, to allow method chaining.</returns>
-    public static IApplicationBuilder UseBodyBufferMiddleware(this WebApplication app) =>
+    public static IApplicationBuilder UseBodyBufferMiddleware(this IApplicationBuilder app) =>
         app.UseMiddleware<BodyBufferMiddleware>();
 }

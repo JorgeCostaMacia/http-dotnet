@@ -18,16 +18,21 @@ public static class ExceptionHandlerOptionsExtensions
     /// <see cref="ExistException"/>, <see cref="ValidationException"/>…) uses its own
     /// <see cref="DomainException.AggregateHttpCode"/>; a <see cref="BadHttpRequestException"/> uses its own
     /// <see cref="BadHttpRequestException.StatusCode"/>; a <see cref="FluentValidation.ValidationException"/>
-    /// maps to <see cref="StatusCodes.Status400BadRequest"/>; and a handful of framework/BCL exceptions map
-    /// to their honest code: <see cref="UnauthorizedAccessException"/> → 403,
-    /// <see cref="OperationCanceledException"/> (including <see cref="TaskCanceledException"/>) → 499, and
-    /// <see cref="NotImplementedException"/> → 501. Anything else maps to
+    /// maps to <see cref="StatusCodes.Status400BadRequest"/>; and a <see cref="NotImplementedException"/> maps to
+    /// <see cref="StatusCodes.Status501NotImplemented"/>. Anything else maps to
     /// <see cref="StatusCodes.Status500InternalServerError"/> — this deliberately includes failures that
     /// depend on an upstream service (a timed-out or unreachable dependency), so the response never leaks
     /// through a gateway code (502/503/504) that a downstream even exists; and programming-error exceptions
     /// (<see cref="ArgumentException"/>, <see cref="InvalidOperationException"/>…) fall here too, so a bug
-    /// surfaces as a 500 rather than being disguised as a client error. Public so a host can compose it —
-    /// map a third-party exception explicitly and delegate the rest here.
+    /// surfaces as a 500 rather than being disguised as a client error.
+    /// <para>
+    /// An <see cref="OperationCanceledException"/> is a 500 too. When the client aborts, ASP.NET Core sets 499
+    /// itself and never calls this selector, so the only cancellation that reaches it is the server's own
+    /// (a timeout), which is a server failure. An <see cref="UnauthorizedAccessException"/> is a 500 too:
+    /// .NET throws it for a denied file or folder, a fault of the server; authorization answers 401 and 403
+    /// without an exception, and a business rule that forbids uses a <see cref="DomainException"/> with 403.
+    /// </para>
+    /// Public so a host can compose it — map a third-party exception explicitly and delegate the rest here.
     /// </summary>
     /// <param name="exception">The unhandled exception.</param>
     /// <returns>The HTTP status code for <paramref name="exception"/>.</returns>
@@ -36,8 +41,6 @@ public static class ExceptionHandlerOptionsExtensions
         DomainException e => e.AggregateHttpCode,
         BadHttpRequestException e => e.StatusCode,
         FluentValidation.ValidationException => StatusCodes.Status400BadRequest,
-        UnauthorizedAccessException => StatusCodes.Status403Forbidden,
-        OperationCanceledException => StatusCodes.Status499ClientClosedRequest,
         NotImplementedException => StatusCodes.Status501NotImplemented,
         _ => StatusCodes.Status500InternalServerError
     };

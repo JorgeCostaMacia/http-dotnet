@@ -28,7 +28,7 @@ Registers `ProblemDetailsSchemaTransformer`, which adds `errors`, `requestId`, `
 
 ## Requirements
 
-**.NET 10** or **.NET 11** — uses the native `Microsoft.AspNetCore.OpenApi` (10.x) generation pipeline, on both.
+A project on **.NET 10** or **.NET 11**. It uses the native `Microsoft.AspNetCore.OpenApi` generation pipeline of each: 10.x on .NET 10, 11.x on .NET 11.
 
 Depends on [Microsoft.AspNetCore.OpenApi](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/) (which brings the ASP.NET Core shared framework transitively).
 

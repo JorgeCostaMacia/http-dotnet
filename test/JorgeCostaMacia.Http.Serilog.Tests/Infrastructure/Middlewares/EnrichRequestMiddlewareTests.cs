@@ -59,6 +59,120 @@ public sealed class EnrichRequestMiddlewareTests
         Assert.Equal(0, httpContext.Request.Body.Position);
     }
 
+    private static async Task<LogEvent> Logged(
+        string? contentType,
+        byte[] payload,
+        string queryString = ""
+    )
+    {
+        CaptureSink sink = new CaptureSink();
+        Logger logger = new LoggerConfiguration().Enrich.FromLogContext().WriteTo.Sink(sink).CreateLogger();
+        EnrichRequestMiddleware middleware = new EnrichRequestMiddleware(context =>
+        {
+            logger.Information("Endpoint reached");
+
+            return Task.CompletedTask;
+        });
+        DefaultHttpContext httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = HttpMethods.Post;
+        httpContext.Request.ContentType = contentType;
+        httpContext.Request.ContentLength = payload.Length;
+        httpContext.Request.Body = new MemoryStream(payload);
+        httpContext.Request.QueryString = new QueryString(queryString);
+
+        await middleware.InvokeAsync(httpContext);
+
+        Assert.Equal(0, httpContext.Request.Body.Position);
+
+        return Assert.Single(sink.Events);
+    }
+
+    private static string Property(LogEvent logEvent, string name)
+        => (string)((ScalarValue)logEvent.Properties[name]).Value!;
+
+    [Theory]
+    [InlineData("application/json")]
+    [InlineData("application/json; charset=utf-8")]
+    [InlineData("application/problem+json")]
+    public async Task InvokeAsync_WithAJsonBody_HidesTheSecretValues(string contentType)
+    {
+        LogEvent logEvent = await Logged(
+            contentType,
+            Encoding.UTF8.GetBytes("{\"user\":\"ana\",\"password\":\"hunter2\"}"));
+
+        Assert.Equal("{\"user\":\"ana\",\"password\":\"***\"}", Property(logEvent, "RequestBody"));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithAFormBody_HidesTheSecretValues()
+    {
+        LogEvent logEvent = await Logged(
+            "application/x-www-form-urlencoded",
+            Encoding.UTF8.GetBytes("grant_type=client_credentials&client_secret=s3cr3t"));
+
+        Assert.Equal("grant_type=client_credentials&client_secret=***", Property(logEvent, "RequestBody"));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithASecretInTheQueryString_HidesItsValue()
+    {
+        LogEvent logEvent = await Logged(
+            "application/json",
+            Encoding.UTF8.GetBytes("{}"),
+            "?page=2&access_token=abc");
+
+        Assert.Equal("?page=2&access_token=***", Property(logEvent, "RequestQueryString"));
+    }
+
+    [Theory]
+    [InlineData("application/xml", "<a><password>x</password></a>")]
+    [InlineData("application/soap+xml", "<a/>")]
+    [InlineData("text/plain; charset=utf-8", "plain text")]
+    public async Task InvokeAsync_WithAnXmlOrTextBody_LogsItAsItIs(string contentType, string body)
+    {
+        LogEvent logEvent = await Logged(contentType, Encoding.UTF8.GetBytes(body));
+
+        Assert.Equal(body, Property(logEvent, "RequestBody"));
+    }
+
+    [Theory]
+    [InlineData("multipart/form-data; boundary=x", "[multipart/form-data, 10 bytes]")]
+    [InlineData("application/octet-stream", "[application/octet-stream, 10 bytes]")]
+    [InlineData("image/png", "[image/png, 10 bytes]")]
+    [InlineData(null, "[no content type, 10 bytes]")]
+    public async Task InvokeAsync_WithABodyThatIsNotText_LogsItsTypeAndSizeWithoutReadingIt(
+        string? contentType,
+        string expected
+    )
+    {
+        LogEvent logEvent = await Logged(contentType, new byte[10]);
+
+        Assert.Equal(expected, Property(logEvent, "RequestBody"));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithATextBodyOverTheLimit_CutsItAndSaysItsWholeSize()
+    {
+        int size = EnrichRequestMiddleware.MaxBodyBytes + 10;
+        byte[] payload = Encoding.UTF8.GetBytes(new string('a', size));
+
+        LogEvent logEvent = await Logged("text/plain", payload);
+
+        Assert.Equal(
+            new string('a', EnrichRequestMiddleware.MaxBodyBytes) + $"…[truncated, {size} bytes]",
+            Property(logEvent, "RequestBody"));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithATextBodyAtTheLimit_LogsItWhole()
+    {
+        byte[] payload = Encoding.UTF8.GetBytes(new string('a', EnrichRequestMiddleware.MaxBodyBytes));
+
+        LogEvent logEvent = await Logged("text/plain", payload);
+
+        Assert.Equal(new string('a', EnrichRequestMiddleware.MaxBodyBytes), Property(logEvent, "RequestBody"));
+    }
+
     private sealed class CaptureSink : ILogEventSink
     {
         public List<LogEvent> Events { get; } = new List<LogEvent>();

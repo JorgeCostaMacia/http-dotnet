@@ -98,20 +98,26 @@ public sealed class ExceptionHandlerOptionsExtensionsTests
                 StatusCodes.Status415UnsupportedMediaType))).StatusCode);
 
     [Fact]
-    public async Task WithDefaultStatusCodes_WithAnUnauthorizedAccessException_Returns403()
-        => Assert.Equal(HttpStatusCode.Forbidden, (await Request(new UnauthorizedAccessException())).StatusCode);
+    public async Task WithDefaultStatusCodes_WithAnUnauthorizedAccessException_Returns500()
+        => Assert.Equal(
+            HttpStatusCode.InternalServerError,
+            (await Request(new UnauthorizedAccessException())).StatusCode);
 
     [Fact]
     public async Task WithDefaultStatusCodes_WithANotImplementedException_Returns501()
         => Assert.Equal(HttpStatusCode.NotImplemented, (await Request(new NotImplementedException())).StatusCode);
 
     [Fact]
-    public async Task WithDefaultStatusCodes_WithAnOperationCanceledException_Returns499()
-        => Assert.Equal((HttpStatusCode)499, (await Request(new OperationCanceledException())).StatusCode);
+    public async Task WithDefaultStatusCodes_WithAServerSideOperationCanceledException_Returns500()
+        => Assert.Equal(
+            HttpStatusCode.InternalServerError,
+            (await Request(new OperationCanceledException())).StatusCode);
 
     [Fact]
-    public async Task WithDefaultStatusCodes_WithATaskCanceledException_Returns499ViaItsOperationCanceledBase()
-        => Assert.Equal((HttpStatusCode)499, (await Request(new TaskCanceledException())).StatusCode);
+    public async Task WithDefaultStatusCodes_WithAServerSideTaskCanceledException_Returns500()
+        => Assert.Equal(
+            HttpStatusCode.InternalServerError,
+            (await Request(new TaskCanceledException())).StatusCode);
 
     [Fact]
     public async Task WithDefaultStatusCodes_WithAnUnexpectedException_Returns500()

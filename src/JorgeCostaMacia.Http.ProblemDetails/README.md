@@ -25,13 +25,31 @@ builder.Services.AddProblemDetails(options => options.WithDefaults());
 
 Every error response gets `requestId`, `traceId` and `nodeId`. A `DomainException` contributes its aggregate metadata (and, for a `ValidationException`, a per-field `errors` dictionary); a `BadHttpRequestException` contributes `errors` describing missing/invalid JSON fields. All keys follow the app's configured `JsonNamingPolicy`.
 
-> **Note:** to have Minimal-API model-binding failures (missing/invalid request body) reach this handler as a `BadHttpRequestException` — instead of a bare `400` with no body — enable it on the app: ```csharp builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true); ```
+`aggregateType` is the short name of the type, as `Type.Name` gives it: `Shop.Orders.OrderNotFoundException` gives `OrderNotFoundException`, a nested `Shop.Errors+OrderNotFound` gives `OrderNotFound`, and a generic type keeps its arity, ``NotFoundException`1``.
+
+The keys of `errors` are the JSON paths of the properties, each segment converted by the naming policy and each index kept: `firstName`, `address.streetName`, `lines[1].productName`. Each message names the same path in place of the display name that FluentValidation writes, so `'First Name' must not be empty.` becomes `'firstName' must not be empty.`, in the language of the request culture.
+
+A `CustomizeProblemDetails` that the app sets before `WithDefaults` is kept and runs after the defaults, so it can add fields or change them:
+
+```csharp
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions["tenant"] = "shop";
+    options.WithDefaults();
+});
+```
+
+To have Minimal-API model-binding failures (missing/invalid request body) reach this handler as a `BadHttpRequestException`, instead of a bare `400` with no body, enable it on the app:
+
+```csharp
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+```
 
 The `ProblemDetails` record (implementing `IResponseHttp`) is also provided as the canonical response shape for documentation and typed clients.
 
 ## Requirements
 
-The **.NET 10** or **.NET 11** SDK.
+A project on **.NET 10** or **.NET 11**.
 
 Depends on [JorgeCostaMacia.Http](https://www.nuget.org/packages/JorgeCostaMacia.Http/), [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/) and the ASP.NET Core shared framework.
 
