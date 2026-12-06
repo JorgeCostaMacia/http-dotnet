@@ -2,6 +2,17 @@
 
 Every released version, newest first. Each entry starts with what a consumer of these packages has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 5.1.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [6.0.0](https://github.com/JorgeCostaMacia/http-dotnet/compare/v5.2.1...v6.0.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* a server-side `OperationCanceledException` and an `UnauthorizedAccessException` answer 500 instead of 499 and 403; `aggregateType`, the keys of `errors` and their messages change for nested, indexed, generic and display-named cases; `RequestBody` and `RequestQueryString` write secret values as `***`, and `RequestBody` holds `[<type>, N bytes]` for a body that is not text and stops at 1 MB; the `Use…Middleware` extensions take `IApplicationBuilder`; `JorgeCostaMacia.DDD.Exception` 12 is required. Check alerts on 499 or 403, clients that read `aggregateType` or `errors`, and Loki queries on `RequestBody`.
+
+### Fixed
+
+* status codes, error bodies and request log found in the 5.2.1 review ([#10](https://github.com/JorgeCostaMacia/http-dotnet/issues/10)) ([8f464ac](https://github.com/JorgeCostaMacia/http-dotnet/commit/8f464ac3a4130a759f4ca7b65838d543964d07e5))
+
 ## [5.2.1](https://github.com/JorgeCostaMacia/http-dotnet/compare/v5.2.0...v5.2.1) (2026-12-03)
 
 
