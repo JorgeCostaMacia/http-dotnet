@@ -33,10 +33,11 @@ public sealed class ExceptionHandler : IExceptionHandler
     }
 
     /// <summary>
-    /// Logs the exception at <see cref="LogLevel.Warning"/> for known/expected exception types
-    /// (<see cref="DomainException"/>, <see cref="BadHttpRequestException"/>, or
-    /// <see cref="FluentValidation.ValidationException"/>), or at <see cref="LogLevel.Error"/>
-    /// for any other (unexpected) exception.
+    /// Logs the exception with the message <c>RequestFail</c>: at <see cref="LogLevel.Warning"/> for
+    /// known/expected exception types (<see cref="DomainException"/>, <see cref="BadHttpRequestException"/>,
+    /// or <see cref="FluentValidation.ValidationException"/>), or at <see cref="LogLevel.Error"/> for any
+    /// other (unexpected) exception. One message with the level as the outcome, as the bus logs
+    /// <c>HandlerFailed</c>.
     /// </summary>
     /// <param name="httpContext">The <see cref="HttpContext"/> for the failed request.</param>
     /// <param name="exception">The unhandled exception being logged.</param>
@@ -61,7 +62,7 @@ public sealed class ExceptionHandler : IExceptionHandler
             }
             else
             {
-                _logger.LogError(exception, "RequestCrash");
+                _logger.LogError(exception, "RequestFail");
             }
         }
 
