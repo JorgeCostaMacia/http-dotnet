@@ -2,6 +2,17 @@
 
 Every released version, newest first. Each entry starts with what a consumer of these packages has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 5.1.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [7.0.0](https://github.com/JorgeCostaMacia/http-dotnet/compare/v6.0.0...v7.0.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* log every exception of the exception handler as RequestFail, with the level as the outcome
+
+### Added
+
+* log every exception of the exception handler as RequestFail, with the level as the outcome ([a6e1702](https://github.com/JorgeCostaMacia/http-dotnet/commit/a6e17029da141a99fae81029e6ab032069fc1396))
+
 ## [6.0.0](https://github.com/JorgeCostaMacia/http-dotnet/compare/v5.2.1...v6.0.0) (2026-12-06)
 
 
