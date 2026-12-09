@@ -26,6 +26,10 @@ The README of `JorgeCostaMacia.Http.Serilog` SHALL register `UseSerilogRequestLo
 
 - GIVEN the order of the README and an endpoint that throws an exception that the exception handler answers with 404, WHEN the request is handled, THEN `RequestEnd` has `StatusCode` 404 at level Warning
 
+#### Scenario: A property of the application set after the request log
+
+- GIVEN the order of the README and an application middleware after authentication that pushes `Tenant` to the `LogContext` and also sets it on `IDiagnosticContext`, WHEN the request is handled, THEN `RequestEnd` has `Tenant`
+
 #### Scenario: The user of the request
 
 - GIVEN the order of the README and an anonymous request, WHEN the request is handled, THEN `RequestEnd` has `UserName` = `anonymous`

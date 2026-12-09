@@ -5,8 +5,10 @@ using JorgeCostaMacia.Http.Serilog.Tests.Support;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
+using Serilog.Context;
 using Serilog.Core;
 using Serilog.Events;
 
@@ -44,6 +46,16 @@ public sealed class SerilogMiddlewareTests
             ExceptionHandler = context => Task.CompletedTask
         });
         app.UseEnrichAuthenticationMiddleware();
+        // an application's own property after the request log, set as the README says.
+        app.Use(async (context, next) =>
+        {
+            context.RequestServices.GetRequiredService<IDiagnosticContext>().Set("Tenant", "acme");
+
+            using (LogContext.PushProperty("Tenant", "acme"))
+            {
+                await next(context);
+            }
+        });
         app.MapGet("/throws", void () => throw new KeyNotFoundException("order"));
         app.MapPost(
             "/echo",
@@ -120,6 +132,18 @@ public sealed class SerilogMiddlewareTests
             await client.GetAsync("/ok", TestContext.Current.CancellationToken);
 
             Assert.Equal(LogEventLevel.Information, Completion().Level);
+        }
+    }
+
+    [Fact]
+    public async Task WithDefaults_WithAPropertySetOnTheDiagnosticContextAfterTheRequestLog_LogsItOnTheCompletion()
+    {
+        (WebApplication app, HttpClient client) = await App();
+        await using (app)
+        {
+            await client.GetAsync("/ok", TestContext.Current.CancellationToken);
+
+            Assert.Equal("acme", ((ScalarValue)Completion().Properties["Tenant"]).Value);
         }
     }
 

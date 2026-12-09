@@ -32,7 +32,22 @@ app.UseEnrichAuthenticationMiddleware(); // UserName (after auth)
 app.UseAuthorization();
 ```
 
-The request log goes outside the exception handler and authentication. Serilog's request logging writes an exception that reaches it as a 500 at **Error**. Outside the exception handler, it sees the status that the handler wrote, so a not-found exception that the client gets as a 404 is logged as a 404. `WithDefaults` adds `UserName` to the `RequestEnd` event itself, so the event carries the user even though authentication runs after the request log.
+The request log goes outside the exception handler and authentication. Serilog's request logging writes an exception that reaches it as a 500 at **Error**. Outside the exception handler, it sees the status that the handler wrote, so a not-found exception that the client gets as a 404 is logged as a 404. `WithDefaults` adds `UserName` to the `RequestEnd` event itself, so the event carries the user even though authentication runs after the request log. The exception handler runs inside the request enrichment too, so the log of an exception carries the `X-Request-ID`, the body and the other request properties.
+
+A property that a middleware after the request log pushes to the `LogContext` reaches the logs written inside it, but not `RequestEnd`: its scope has closed when that event is written. To have it on `RequestEnd` too, also set it on Serilog's `IDiagnosticContext`, as `WithDefaults` does for `UserName`:
+
+```csharp
+app.Use(async (context, next) =>
+{
+    string tenant = context.Request.Headers["X-Tenant"].ToString();
+    context.RequestServices.GetRequiredService<IDiagnosticContext>().Set("Tenant", tenant);   // RequestEnd
+
+    using (LogContext.PushProperty("Tenant", tenant))                                         // the logs inside
+    {
+        await next(context);
+    }
+});
+```
 
 The request-completion event is logged at **Error** for exceptions / 5xx, **Warning** for 4xx, and **Information** otherwise.
 
