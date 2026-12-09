@@ -66,7 +66,7 @@ public sealed record ProblemDetails : IResponseHttp
     public Guid? AggregateId { get; init; }
 
     /// <summary>
-    /// Stable identifier of the error type (e.g. the GUID assigned to <c>UsuarioNotFound</c>),
+    /// Stable identifier of the error type (e.g. the GUID assigned to <c>OrderNotFoundException</c>),
     /// shared by every occurrence of that same error type, intended for programmatic handling
     /// by client applications.
     /// </summary>
@@ -77,10 +77,11 @@ public sealed record ProblemDetails : IResponseHttp
     public Guid? AggregateCode { get; init; }
 
     /// <summary>
-    /// The technical type name or full name of the exception that triggered this error response.
+    /// The short name of the exception type that triggered this error response, as <c>Type.Name</c> gives it
+    /// (<c>OrderNotFoundException</c>).
     /// </summary>
     /// <remarks>
-    /// Corresponds to the <see cref="DDD.Exception.Domain.DomainException.AggregateType"/>.
+    /// The short form of <see cref="DDD.Exception.Domain.DomainException.AggregateType"/>, which is the full name.
     /// </remarks>
     public string? AggregateType { get; init; }
 

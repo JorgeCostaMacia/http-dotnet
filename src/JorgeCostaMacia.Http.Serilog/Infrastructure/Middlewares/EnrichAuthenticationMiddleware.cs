@@ -10,9 +10,10 @@ namespace JorgeCostaMacia.Http.Serilog.Infrastructure.Middlewares;
 /// <remarks>
 /// Must be registered after authentication middleware (e.g. <c>app.UseAuthentication()</c>) so the user
 /// is already populated on the request. Only enriches the ambient log context for events emitted after
-/// this point; the final Serilog request-completion event is enriched separately by the request-logging
-/// options (see <c>RequestLoggingOptionsExtensions</c>), since by the time that event is logged this
-/// middleware's scope has already closed.
+/// this point. <c>UseSerilogRequestLogging</c> goes before the exception handler and authentication (see the
+/// package README), so its <c>RequestEnd</c> event is written after this middleware's scope has closed; the
+/// request-logging options (see <c>RequestLoggingOptionsExtensions</c>) add <c>UserName</c> to that event
+/// themselves.
 /// </remarks>
 public sealed class EnrichAuthenticationMiddleware
 {

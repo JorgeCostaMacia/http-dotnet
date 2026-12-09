@@ -55,6 +55,14 @@ public sealed class SensitiveDataMaskerTests
     public void MaskJson_WithATextCutAtTheLimit_HidesWhatItCanAndKeepsTheRest(string json, string expected)
         => Assert.Equal(expected, SensitiveDataMasker.MaskJson(json));
 
+    // System.Text.Json binds "password" as "password", so the log must hide its value too.
+    [Theory]
+    [InlineData("{\"p\\u0061ssword\":\"hunter2\"}", "{\"p\\u0061ssword\":\"***\"}")]
+    [InlineData("{\"api\\u005Fkey\":\"abc\",\"a\\\"b\":1}", "{\"api\\u005Fkey\":\"***\",\"a\\\"b\":1}")]
+    [InlineData("{\"bad\\uZZZZ\":1}", "{\"bad\\uZZZZ\":1}")]
+    public void MaskJson_WithAnEscapedFieldName_ReadsTheNameWithItsEscapesResolved(string json, string expected)
+        => Assert.Equal(expected, SensitiveDataMasker.MaskJson(json));
+
     [Fact]
     public void MaskJson_WithTextThatIsNotJson_KeepsIt()
         => Assert.Equal("not json at all", SensitiveDataMasker.MaskJson("not json at all"));

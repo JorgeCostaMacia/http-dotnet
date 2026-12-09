@@ -43,6 +43,10 @@ namespace JorgeCostaMacia.Http.Domain;
 /// </remarks>
 public abstract record RequestHttp : IRequestHttp
 {
+    // null while the correlation follows the id: a JSON body that sets only "aggregateId" sets it after the
+    // constructor ran, and the correlation must follow that id, not the one the constructor generated.
+    private readonly Guid? _aggregateCorrelationId;
+
     /// <summary>
     /// Unique identifier for this specific request instance.
     /// Crucial for idempotent processing and tracking the request's lifecycle in logs.
@@ -51,9 +55,15 @@ public abstract record RequestHttp : IRequestHttp
 
     /// <summary>
     /// Identifier used to correlate this request with other related operations,
-    /// commands, or events in a distributed workflow context.
+    /// commands, or events in a distributed workflow context. When none is supplied, it is
+    /// <see cref="AggregateId"/>, also when the id is set after construction (by a JSON body or a
+    /// <c>with</c> expression).
     /// </summary>
-    public Guid AggregateCorrelationId { get; init; }
+    public Guid AggregateCorrelationId
+    {
+        get => _aggregateCorrelationId ?? AggregateId;
+        init => _aggregateCorrelationId = value;
+    }
 
     /// <summary>
     /// UTC timestamp representing exactly when this request was issued.
@@ -83,7 +93,29 @@ public abstract record RequestHttp : IRequestHttp
     )
     {
         AggregateId = aggregateId ?? Guid.CreateVersion7();
-        AggregateCorrelationId = aggregateCorrelationId ?? AggregateId;
+        _aggregateCorrelationId = aggregateCorrelationId;
         AggregateOccurredAt = aggregateOccurredAt ?? DateTime.UtcNow;
     }
+
+    /// <summary>
+    /// Compares the values that the properties expose, so a correlation that follows the id equals the
+    /// same correlation supplied explicitly.
+    /// </summary>
+    /// <param name="other">The request to compare with.</param>
+    /// <returns><see langword="true"/> when both are the same type and carry the same values.</returns>
+    public virtual bool Equals(RequestHttp? other) =>
+        ReferenceEquals(this, other)
+        || (other is not null
+            && EqualityContract == other.EqualityContract
+            && AggregateId == other.AggregateId
+            && AggregateCorrelationId == other.AggregateCorrelationId
+            && AggregateOccurredAt == other.AggregateOccurredAt);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() =>
+        HashCode.Combine(
+            EqualityContract,
+            AggregateId,
+            AggregateCorrelationId,
+            AggregateOccurredAt);
 }

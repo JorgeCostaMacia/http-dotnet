@@ -24,7 +24,9 @@ using Microsoft.AspNetCore.OpenApi;
 builder.Services.AddOpenApi(options => options.AddSchemaTransformer<ProblemDetailsSchemaTransformer>());
 ```
 
-Registers `ProblemDetailsSchemaTransformer`, which adds `errors`, `requestId`, `traceId`, `nodeId`, `aggregateId`, `aggregateCode` and `aggregateType` to the `ProblemDetails` / `ValidationProblemDetails` / `HttpValidationProblemDetails` OpenAPI schemas, using the native Microsoft OpenAPI engine. The `AddOpenApi` call stays visible in your `Program`; the package only contributes the transformer.
+Registers `ProblemDetailsSchemaTransformer`, which adds `requestId`, `traceId`, `nodeId`, `aggregateId`, `aggregateCode` and `aggregateType` to the `ProblemDetails` / `ValidationProblemDetails` / `HttpValidationProblemDetails` OpenAPI schemas, and `errors` to `ProblemDetails` (the validation schemas have their own), using the native Microsoft OpenAPI engine. The `AddOpenApi` call stays visible in your `Program`; the package only contributes the transformer.
+
+Each name goes through the `PropertyNamingPolicy` of the app's `ConfigureHttpJsonOptions` (camelCase when none is set), as the keys of the response do: with `JsonNamingPolicy.SnakeCaseLower` the schema declares `request_id` and `aggregate_id`.
 
 ## Requirements
 

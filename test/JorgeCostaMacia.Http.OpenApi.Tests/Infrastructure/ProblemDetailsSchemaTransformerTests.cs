@@ -12,11 +12,18 @@ public sealed class ProblemDetailsSchemaTransformerTests
 {
     /// <summary>Generates the OpenAPI document over a TestServer and returns its <c>components/schemas</c> node, with
     /// both a ProblemDetails and a ValidationProblemDetails response produced so both schemas appear.</summary>
-    private static async Task<JsonElement> Schemas()
+    private static async Task<JsonElement> Schemas(JsonNamingPolicy? namingPolicy = null)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
+
+        if (namingPolicy is not null)
+        {
+            builder.Services.ConfigureHttpJsonOptions(options =>
+                options.SerializerOptions.PropertyNamingPolicy = namingPolicy);
+        }
+
         builder.Services.AddOpenApi(options => options.AddSchemaTransformer<ProblemDetailsSchemaTransformer>());
 
         await using WebApplication app = builder.Build();
@@ -78,5 +85,22 @@ public sealed class ProblemDetailsSchemaTransformerTests
         Assert.True(properties.TryGetProperty("aggregateId", out _));
         Assert.True(properties.TryGetProperty("aggregateCode", out _));
         Assert.True(properties.TryGetProperty("aggregateType", out _));
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithASnakeCaseNamingPolicy_DeclaresTheKeysThatTheResponseCarries()
+    {
+        JsonElement properties = (await Schemas(JsonNamingPolicy.SnakeCaseLower))
+            .GetProperty("ProblemDetails")
+            .GetProperty("properties");
+
+        Assert.True(properties.TryGetProperty("errors", out _));
+        Assert.True(properties.TryGetProperty("request_id", out _));
+        Assert.True(properties.TryGetProperty("trace_id", out _));
+        Assert.True(properties.TryGetProperty("node_id", out _));
+        Assert.True(properties.TryGetProperty("aggregate_id", out _));
+        Assert.True(properties.TryGetProperty("aggregate_code", out _));
+        Assert.True(properties.TryGetProperty("aggregate_type", out _));
+        Assert.False(properties.TryGetProperty("requestId", out _));
     }
 }

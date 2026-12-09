@@ -33,3 +33,11 @@ A text body SHALL be logged up to 1,048,576 bytes. A longer one is cut there and
 #### Scenario: A body at the limit
 
 - GIVEN a `text/plain` body of 1,048,576 bytes, WHEN it is logged, THEN `RequestBody` is the whole body, with no marker
+
+### Requirement: Only a body with a Content-Length is read
+
+The request log SHALL read a body only when the request carries a positive `Content-Length`. A request without it, such as a chunked one, has an empty `RequestBody`. A GET request has an empty `RequestBody` too.
+
+#### Scenario: A chunked JSON body
+
+- GIVEN a POST with `application/json`, a body and no `Content-Length`, WHEN it is logged, THEN `RequestBody` is empty and the endpoint still reads the body

@@ -24,14 +24,19 @@ using JorgeCostaMacia.Http.Serilog.Infrastructure;
 
 app.UseBodyBufferMiddleware();          // enable body re-reading
 app.UseEnrichRequestMiddleware();       // scheme, host, ip, body, user-agent, X-Request-ID
+app.UseSerilogRequestLogging(options => options.WithDefaults());   // one "RequestEnd" event per request
+app.UseExceptionHandler(/* ... */);
+// ... the rest of the pipeline
 app.UseAuthentication();
 app.UseEnrichAuthenticationMiddleware(); // UserName (after auth)
-app.UseSerilogRequestLogging(options => options.WithDefaults());   // one "RequestEnd" event per request
+app.UseAuthorization();
 ```
+
+The request log goes outside the exception handler and authentication. Serilog's request logging writes an exception that reaches it as a 500 at **Error**. Outside the exception handler, it sees the status that the handler wrote, so a not-found exception that the client gets as a 404 is logged as a 404. `WithDefaults` adds `UserName` to the `RequestEnd` event itself, so the event carries the user even though authentication runs after the request log.
 
 The request-completion event is logged at **Error** for exceptions / 5xx, **Warning** for 4xx, and **Information** otherwise.
 
-The enrichment logs the request body of POST, PUT and PATCH requests, so the payload is queryable in your log store:
+The enrichment logs the request body of POST, PUT and PATCH requests that carry a `Content-Length`, so the payload is queryable in your log store. A request without it, such as a chunked one, logs an empty `RequestBody`:
 
 - Only a text body is read: JSON (`application/json` and `+json`), XML (`application/xml` and `+xml`), `text/*` and `application/x-www-form-urlencoded`. Any other body, such as an upload, is never read: the log writes its media type and size, `[multipart/form-data, 52431 bytes]`.
 - A text body is logged up to 1 MB. A longer one is cut there and ends with `…[truncated, N bytes]`, where N is its whole size.

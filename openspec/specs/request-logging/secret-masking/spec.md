@@ -37,3 +37,7 @@ In a JSON body, a form body and the query string, the request log SHALL write `*
 #### Scenario: A secret word inside a value
 
 - GIVEN a JSON body `{"note":"the \"password\": is not here"}`, WHEN it is logged, THEN `RequestBody` is the same text
+
+#### Scenario: A field name with an escape
+
+- GIVEN a JSON body `{"p\u0061ssword":"hunter2"}`, which System.Text.Json binds as `password`, WHEN it is logged, THEN `RequestBody` is `{"p\u0061ssword":"***"}`

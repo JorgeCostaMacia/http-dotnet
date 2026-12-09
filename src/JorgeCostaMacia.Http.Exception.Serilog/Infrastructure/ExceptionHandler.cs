@@ -13,9 +13,11 @@ namespace JorgeCostaMacia.Http.Exception.Serilog.Infrastructure;
 /// </summary>
 /// <remarks>
 /// Always returns <see langword="false"/>, since this handler only logs as a side effect and
-/// never produces the response itself — that remains the responsibility of the status-code mapping
-/// (<c>ExceptionHandlerOptionsExtensions.WithDefaultStatusCodes</c>), which runs after this handler in
-/// the <see cref="IExceptionHandler"/> chain. The aggregate properties are pushed for every exception
+/// never produces the response itself. The status code is already set when this handler runs: the
+/// exception handler middleware applies the <c>StatusCodeSelector</c> of
+/// <c>ExceptionHandlerOptionsExtensions.WithDefaultStatusCodes</c> before it calls the
+/// <see cref="IExceptionHandler"/> chain, and <c>IProblemDetailsService</c> writes the body after it.
+/// The aggregate properties are pushed for every exception
 /// (null for a non-<see cref="DomainException"/>) on purpose, so every log entry carries a consistent
 /// schema.
 /// </remarks>
