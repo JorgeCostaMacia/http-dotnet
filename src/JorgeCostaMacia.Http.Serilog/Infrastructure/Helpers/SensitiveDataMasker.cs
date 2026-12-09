@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 
 namespace JorgeCostaMacia.Http.Serilog.Infrastructure.Helpers;
 
@@ -108,7 +109,7 @@ internal static class SensitiveDataMasker
 
             int colon = SkipWhitespace(json, position);
 
-            if (colon >= json.Length || json[colon] != ':' || !IsSensitive(Unquote(token)))
+            if (colon >= json.Length || json[colon] != ':' || !IsSensitive(Name(token)))
             {
                 continue;
             }
@@ -232,9 +233,29 @@ internal static class SensitiveDataMasker
         return position;
     }
 
-    /// <summary>Gives the content of a JSON string token without its quotes.</summary>
-    private static string Unquote(string token)
-        => token.Length >= 2 && token[^1] == '"' ? token[1..^1] : token[1..];
+    /// <summary>
+    /// Gives the field name that a JSON string token holds, with its escapes resolved, so <c>"password"</c>
+    /// gives <c>password</c>, the name that the endpoint binds. A token that is not a valid JSON string gives
+    /// its raw content.
+    /// </summary>
+    private static string Name(string token)
+    {
+        string raw = token.Length >= 2 && token[^1] == '"' ? token[1..^1] : token[1..];
+
+        if (!raw.Contains('\\', StringComparison.Ordinal))
+        {
+            return raw;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<string>(token) ?? raw;
+        }
+        catch (JsonException)
+        {
+            return raw;
+        }
+    }
 
     /// <summary>Decodes a form or query name, where <c>+</c> is a space.</summary>
     private static string Decode(string name)

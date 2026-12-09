@@ -25,11 +25,23 @@ builder.Services.AddExceptionHandler<ExceptionHandler>();
 
 The handler logs every exception with one message, `RequestFail`: known exceptions (`DomainException`, `BadHttpRequestException`, `FluentValidation.ValidationException`) at **Warning** and everything else at **Error**. The level is the outcome, so the unexpected ones are `RequestFail` at Error. It pushes `ExceptionAggregateId` / `ExceptionAggregateCode` / `ExceptionAggregateType` / `UserName` to the Serilog `LogContext`. It always returns `false`, so the response is still produced by your status-code mapping (e.g. [JorgeCostaMacia.Http.Exception](https://www.nuget.org/packages/JorgeCostaMacia.Http.Exception/)).
 
+Because the handler returns `false`, ASP.NET Core's exception handler middleware also logs each exception at **Error**, a 404 included. `RequestFail` already carries the exception at its level, so turn that duplicate off in the Serilog configuration. The level must be above Error, because the duplicate is an Error:
+
+```json
+"Serilog": {
+  "MinimumLevel": {
+    "Override": {
+      "Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware": "Fatal"
+    }
+  }
+}
+```
+
 ## Requirements
 
 A project on **.NET 10** or **.NET 11**.
 
-Depends on [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/), [Serilog](https://www.nuget.org/packages/Serilog/) and the ASP.NET Core shared framework.
+Depends on [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/), [FluentValidation](https://www.nuget.org/packages/FluentValidation/), [Serilog](https://www.nuget.org/packages/Serilog/) and the ASP.NET Core shared framework.
 
 ## About
 

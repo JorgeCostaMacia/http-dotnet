@@ -82,9 +82,9 @@ public sealed class BadHttpRequestExceptionHandlerTests
             Assert.IsType<Dictionary<string, string[]>>(ctx.ProblemDetails.Extensions["errors"]);
         Assert.Equal("One or more fields have an invalid data type format.", Assert.Single(errors["request"]));
     }
-    // The two JsonException paths. A real request on net10 lands in the wording branches instead, so
-    // nothing was reaching these — they are the shape the runtime raises when the body deserializes
-    // into a type with required members, and they have to keep working if that shape comes back.
+
+    // The two JsonException paths: a body that misses required members, and a field of the wrong type. Real
+    // requests reach both; ProblemDetailsOptionsExtensionsIntegrationTests sends them through the pipeline.
     [Fact]
     public void Handle_WithMissingRequiredProperties_MapsEachFieldToItsOwnError()
     {

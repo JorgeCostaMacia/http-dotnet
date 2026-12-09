@@ -173,6 +173,84 @@ public sealed class EnrichRequestMiddlewareTests
         Assert.Equal(new string('a', EnrichRequestMiddleware.MaxBodyBytes), Property(logEvent, "RequestBody"));
     }
 
+    private static async Task<LogEvent> Logged(HttpContext httpContext)
+    {
+        CaptureSink sink = new CaptureSink();
+        Logger logger = new LoggerConfiguration().Enrich.FromLogContext().WriteTo.Sink(sink).CreateLogger();
+        EnrichRequestMiddleware middleware = new EnrichRequestMiddleware(context =>
+        {
+            logger.Information("Endpoint reached");
+
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(httpContext);
+
+        return Assert.Single(sink.Events);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithTheRequestValues_PushesThemOntoTheLogContext()
+    {
+        DefaultHttpContext httpContext = new DefaultHttpContext();
+        httpContext.Request.Scheme = "https";
+        httpContext.Request.Host = new HostString("api.example.com");
+        httpContext.Request.ContentType = "application/json";
+        httpContext.Request.Headers.UserAgent = "curl/8.0";
+        httpContext.Request.Headers["X-Request-ID"] = "req-1";
+        httpContext.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("10.0.0.7");
+
+        LogEvent logEvent = await Logged(httpContext);
+
+        Assert.Equal("https", Property(logEvent, "RequestScheme"));
+        Assert.Equal("api.example.com", Property(logEvent, "RequestHost"));
+        Assert.Equal("10.0.0.7", Property(logEvent, "RequestIp"));
+        Assert.Equal("application/json", Property(logEvent, "RequestContentType"));
+        Assert.Equal("curl/8.0", Property(logEvent, "UserAgent"));
+        Assert.Equal("req-1", Property(logEvent, "XRequestId"));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithoutTheOptionalValues_PushesUnknownOrEmpty()
+    {
+        LogEvent logEvent = await Logged(new DefaultHttpContext());
+
+        Assert.Equal("unknown", Property(logEvent, "RequestIp"));
+        Assert.Equal(string.Empty, Property(logEvent, "RequestContentType"));
+        Assert.Equal("unknown", Property(logEvent, "UserAgent"));
+        Assert.Equal("unknown", Property(logEvent, "XRequestId"));
+        Assert.Equal(string.Empty, Property(logEvent, "RequestBody"));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithABodyOnAGet_DoesNotReadIt()
+    {
+        byte[] payload = Encoding.UTF8.GetBytes("{\"name\":\"pepe\"}");
+        DefaultHttpContext httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = HttpMethods.Get;
+        httpContext.Request.ContentType = "application/json";
+        httpContext.Request.ContentLength = payload.Length;
+        httpContext.Request.Body = new MemoryStream(payload);
+
+        LogEvent logEvent = await Logged(httpContext);
+
+        Assert.Equal(string.Empty, Property(logEvent, "RequestBody"));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithABodyThatCannotSeek_DoesNotReadIt()
+    {
+        DefaultHttpContext httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = HttpMethods.Post;
+        httpContext.Request.ContentType = "application/json";
+        httpContext.Request.ContentLength = 10;
+        httpContext.Request.Body = new NonSeekableStream();
+
+        LogEvent logEvent = await Logged(httpContext);
+
+        Assert.Equal(string.Empty, Property(logEvent, "RequestBody"));
+    }
+
     private sealed class CaptureSink : ILogEventSink
     {
         public List<LogEvent> Events { get; } = new List<LogEvent>();

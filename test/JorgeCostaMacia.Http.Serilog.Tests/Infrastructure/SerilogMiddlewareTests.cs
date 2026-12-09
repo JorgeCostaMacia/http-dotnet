@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using JorgeCostaMacia.Http.Serilog.Infrastructure;
+using JorgeCostaMacia.Http.Serilog.Tests.Support;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -32,11 +33,18 @@ public sealed class SerilogMiddlewareTests
         builder.Logging.ClearProviders();
         builder.Services.AddSerilog();   // registers the static logger above (the middleware's fallback too)
 
+        // the order of the package README: the request log outside the exception handler and authentication.
         WebApplication app = builder.Build();
         app.UseBodyBufferMiddleware();
         app.UseEnrichRequestMiddleware();
-        app.UseEnrichAuthenticationMiddleware();
         app.UseSerilogRequestLogging(options => options.WithDefaults());
+        app.UseExceptionHandler(new ExceptionHandlerOptions
+        {
+            StatusCodeSelector = exception => StatusCodes.Status404NotFound,
+            ExceptionHandler = context => Task.CompletedTask
+        });
+        app.UseEnrichAuthenticationMiddleware();
+        app.MapGet("/throws", void () => throw new KeyNotFoundException("order"));
         app.MapPost(
             "/echo",
             async (HttpRequest request) =>
@@ -75,6 +83,31 @@ public sealed class SerilogMiddlewareTests
             LogEvent completion = Completion();
             Assert.Equal("{\"name\":\"pepe\"}", ((ScalarValue)completion.Properties["RequestBody"]).Value);
             Assert.Equal("anonymous", ((ScalarValue)completion.Properties["UserName"]).Value);
+        }
+    }
+
+    [Fact]
+    public async Task UseEnrichRequestMiddleware_WithAChunkedBody_LogsNoBodyAndTheEndpointStillReadsIt()
+    {
+        (WebApplication app, HttpClient client) = await App();
+        await using (app)
+        {
+            // a stream that cannot seek gives the content no length, so the request goes chunked.
+            NonSeekableStream body = new NonSeekableStream();
+            body.Write(Encoding.UTF8.GetBytes("{\"name\":\"pepe\"}"));
+            body.Position = 0;
+            StreamContent content = new StreamContent(body);
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+            HttpResponseMessage response = await client.PostAsync(
+                "/echo",
+                content,
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(
+                "{\"name\":\"pepe\"}",
+                await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(string.Empty, ((ScalarValue)Completion().Properties["RequestBody"]).Value);
         }
     }
 
@@ -128,6 +161,21 @@ public sealed class SerilogMiddlewareTests
 
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
             Assert.Equal(LogEventLevel.Warning, Completion().Level);
+        }
+    }
+
+    [Fact]
+    public async Task WithDefaults_WithAnExceptionThatTheHandlerMapsToNotFound_LogsTheStatusThatTheClientGets()
+    {
+        (WebApplication app, HttpClient client) = await App();
+        await using (app)
+        {
+            HttpResponseMessage response = await client.GetAsync("/throws", TestContext.Current.CancellationToken);
+
+            LogEvent completion = Completion();
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(404, ((ScalarValue)completion.Properties["StatusCode"]).Value);
+            Assert.Equal(LogEventLevel.Warning, completion.Level);
         }
     }
 }

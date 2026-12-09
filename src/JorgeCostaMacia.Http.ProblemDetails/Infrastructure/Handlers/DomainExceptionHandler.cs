@@ -35,8 +35,9 @@ internal static class DomainExceptionHandler
     {
         ctx.ProblemDetails.Extensions[namingPolicy.ConvertName("AggregateId")] = exception.AggregateId;
         ctx.ProblemDetails.Extensions[namingPolicy.ConvertName("AggregateCode")] = exception.AggregateCode;
-        // the naming policy converts JSON KEYS; the type name is a data VALUE and travels raw, so
-        // clients and log correlation (which logs it raw) always see the same spelling.
+        // the naming policy converts JSON KEYS; the type name is a data VALUE, so the policy leaves it as it is.
+        // The response carries the short name (OrderNotFoundException), while the log of
+        // Http.Exception.Serilog carries the full name (Shop.Orders.OrderNotFoundException).
         ctx.ProblemDetails.Extensions[namingPolicy.ConvertName("AggregateType")] =
             TypeName(exception.AggregateType);
 

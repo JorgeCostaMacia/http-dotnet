@@ -1,6 +1,6 @@
 # JorgeCostaMacia.Http.Exception
 
-**Global HTTP exception-handling middleware** for ASP.NET Core — maps known exception types to the right HTTP status code so unhandled exceptions produce consistent responses.
+**Status-code policy for ASP.NET Core's exception handler** — an `ExceptionHandlerOptions` extension that maps known exception types to the right HTTP status code, applied from the host's `UseExceptionHandler`, so unhandled exceptions produce consistent responses.
 
 [![NuGet](https://img.shields.io/nuget/v/JorgeCostaMacia.Http.Exception.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.Exception/)
 [![Downloads](https://img.shields.io/nuget/dt/JorgeCostaMacia.Http.Exception.svg)](https://www.nuget.org/packages/JorgeCostaMacia.Http.Exception/)
@@ -52,7 +52,7 @@ Programming-error exceptions (`ArgumentException`, `InvalidOperationException`�
 
 A project on **.NET 10** or **.NET 11**.
 
-Depends on [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/) and the ASP.NET Core shared framework.
+Depends on [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/), [FluentValidation](https://www.nuget.org/packages/FluentValidation/) and the ASP.NET Core shared framework.
 
 ## About
 

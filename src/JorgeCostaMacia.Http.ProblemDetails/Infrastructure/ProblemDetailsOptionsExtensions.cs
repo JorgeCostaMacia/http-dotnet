@@ -19,14 +19,15 @@ public static class ProblemDetailsOptionsExtensions
 {
     /// <summary>
     /// Sets <see cref="ProblemDetailsOptions.CustomizeProblemDetails"/> to a customizer that adds
-    /// <c>RequestId</c>, <c>TraceId</c>, and <c>NodeId</c> to every error response, and delegates to
+    /// <c>RequestId</c>, <c>TraceId</c>, and <c>NodeId</c> to every error response, sets <c>Instance</c> to the
+    /// request's method and path (<c>GET /orders/42</c>) when the response has none, and delegates to
     /// <see cref="DomainExceptionHandler"/>, <see cref="BadHttpRequestExceptionHandler"/>, or
     /// <see cref="FluentValidationExceptionHandler"/> (for a raw <see cref="FluentValidation.ValidationException"/>)
     /// depending on the exception type. For any other exception, sets <c>AggregateId</c>,
     /// <c>AggregateCode</c>, and <c>AggregateType</c> to <see langword="null"/>, and <c>Errors</c> to
-    /// <see langword="null"/> unless the response is already a
-    /// <see cref="Microsoft.AspNetCore.Mvc.ValidationProblemDetails"/> (in which case its own <c>Errors</c>
-    /// dictionary, populated by ASP.NET Core's model validation, is left untouched). All keys are converted
+    /// <see langword="null"/> unless the response is already an <see cref="HttpValidationProblemDetails"/>
+    /// (<c>Results.ValidationProblem</c>, or MVC's <see cref="Microsoft.AspNetCore.Mvc.ValidationProblemDetails"/>
+    /// from model validation), whose own <c>Errors</c> dictionary is left untouched. All keys are converted
     /// through the application's configured <see cref="JsonSerializerOptions.PropertyNamingPolicy"/>.
     /// <para>
     /// A <see cref="ProblemDetailsOptions.CustomizeProblemDetails"/> that the host set before this call is kept
@@ -57,7 +58,8 @@ public static class ProblemDetailsOptionsExtensions
             .Value.SerializerOptions.PropertyNamingPolicy
             ?? JsonNamingPolicy.CamelCase;
 
-        context.ProblemDetails.Instance = $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
+        // an Instance that the endpoint set (Results.Problem(instance: ...)) is kept.
+        context.ProblemDetails.Instance ??= $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
         context.ProblemDetails.Extensions[namingPolicy.ConvertName("RequestId")] = context.HttpContext.TraceIdentifier;
         context.ProblemDetails.Extensions[namingPolicy.ConvertName("TraceId")] =
             context.HttpContext.Features.Get<IHttpActivityFeature>()?.Activity?.TraceId.ToString();
@@ -81,7 +83,9 @@ public static class ProblemDetailsOptionsExtensions
             context.ProblemDetails.Extensions[namingPolicy.ConvertName("AggregateCode")] = null;
             context.ProblemDetails.Extensions[namingPolicy.ConvertName("AggregateType")] = null;
 
-            if (context.ProblemDetails is not Microsoft.AspNetCore.Mvc.ValidationProblemDetails)
+            // Results.ValidationProblem writes HttpValidationProblemDetails, the base of MVC's
+            // ValidationProblemDetails: a second "errors" key would hide its errors from a client.
+            if (context.ProblemDetails is not HttpValidationProblemDetails)
             {
                 context.ProblemDetails.Extensions[namingPolicy.ConvertName("Errors")] = null;
             }

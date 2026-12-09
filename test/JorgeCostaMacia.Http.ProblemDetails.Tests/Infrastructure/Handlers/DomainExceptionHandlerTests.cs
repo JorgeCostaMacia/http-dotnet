@@ -41,7 +41,7 @@ public sealed class DomainExceptionHandlerTests
         => new Microsoft.AspNetCore.Http.ProblemDetailsContext() { HttpContext = new DefaultHttpContext() };
 
     [Fact]
-    public void Handle_WithADomainException_AddsAggregateExtensionsWithConvertedKeysAndRawTypeValue()
+    public void Handle_WithADomainException_AddsAggregateExtensionsWithConvertedKeysAndTheShortTypeName()
     {
         Microsoft.AspNetCore.Http.ProblemDetailsContext ctx = Context();
         TestDomainException exception = new TestDomainException("boom");
@@ -50,7 +50,7 @@ public sealed class DomainExceptionHandlerTests
 
         Assert.Equal(exception.AggregateId, ctx.ProblemDetails.Extensions["aggregateId"]);
         Assert.Equal(exception.AggregateCode, ctx.ProblemDetails.Extensions["aggregateCode"]);
-        // the VALUE travels raw, keys are camelCased
+        // keys are camelCased; the VALUE is the short type name, which no policy converts
         Assert.Equal("DomainException", ctx.ProblemDetails.Extensions["aggregateType"]);
     }
 

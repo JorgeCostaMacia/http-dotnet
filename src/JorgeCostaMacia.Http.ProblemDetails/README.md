@@ -23,7 +23,7 @@ using JorgeCostaMacia.Http.ProblemDetails.Infrastructure;
 builder.Services.AddProblemDetails(options => options.WithDefaults());
 ```
 
-Every error response gets `requestId`, `traceId` and `nodeId`. A `DomainException` contributes its aggregate metadata (and, for a `ValidationException`, a per-field `errors` dictionary); a `BadHttpRequestException` contributes `errors` describing missing/invalid JSON fields. All keys follow the app's configured `JsonNamingPolicy`.
+Every error response gets `requestId`, `traceId` and `nodeId`, and an `instance` with the method and path of the request (`GET /orders/42`) when the endpoint set none. A `DomainException` contributes its aggregate metadata (and, for a `ValidationException`, a per-field `errors` dictionary); a `BadHttpRequestException` contributes `errors` describing missing/invalid JSON fields. All keys follow the app's configured `JsonNamingPolicy`.
 
 `aggregateType` is the short name of the type, as `Type.Name` gives it: `Shop.Orders.OrderNotFoundException` gives `OrderNotFoundException`, a nested `Shop.Errors+OrderNotFound` gives `OrderNotFound`, and a generic type keeps its arity, ``NotFoundException`1``.
 
@@ -51,7 +51,7 @@ The `ProblemDetails` record (implementing `IResponseHttp`) is also provided as t
 
 A project on **.NET 10** or **.NET 11**.
 
-Depends on [JorgeCostaMacia.Http](https://www.nuget.org/packages/JorgeCostaMacia.Http/), [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/) and the ASP.NET Core shared framework.
+Depends on [JorgeCostaMacia.Http](https://www.nuget.org/packages/JorgeCostaMacia.Http/), [JorgeCostaMacia.DDD.Exception](https://www.nuget.org/packages/JorgeCostaMacia.DDD.Exception/), [FluentValidation](https://www.nuget.org/packages/FluentValidation/) and the ASP.NET Core shared framework.
 
 ## About
 

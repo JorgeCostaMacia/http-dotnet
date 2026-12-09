@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FluentValidation.Results;
 using JorgeCostaMacia.DDD.Exception.Domain;
 using JorgeCostaMacia.Http.ProblemDetails.Infrastructure;
@@ -46,6 +47,13 @@ file sealed class TestValidationException : ValidationException
 
 file sealed record Payload(int Value);
 
+file sealed record Person
+{
+    public required string FirstName { get; init; }
+
+    public required string LastName { get; init; }
+}
+
 /// <summary>
 /// End-to-end tests over <see cref="ProblemDetailsOptionsExtensions.WithDefaults"/> through the real
 /// ASP.NET Core exception pipeline (<c>UseExceptionHandler</c> → <c>IProblemDetailsService</c> → the
@@ -85,6 +93,14 @@ public sealed class ProblemDetailsOptionsExtensionsIntegrationTests
                 new List<ValidationFailure> { new ValidationFailure("FirstName", "'FirstName' is invalid") }));
         app.MapGet("/boom", void () => throw new InvalidOperationException("crash"));
         app.MapPost("/typed", (Payload payload) => Results.Ok(payload));
+        app.MapPost("/person", (Person person) => Results.Ok(person));
+        app.MapGet(
+            "/validation-problem",
+            () => Results.ValidationProblem(
+                new Dictionary<string, string[]> { { "name", new string[] { "required" } } }));
+        app.MapGet(
+            "/problem-with-instance",
+            () => Results.Problem(detail: "d", instance: "/orders/42", statusCode: 409));
 
         await app.StartAsync(TestContext.Current.CancellationToken);
 
@@ -111,7 +127,7 @@ public sealed class ProblemDetailsOptionsExtensionsIntegrationTests
     }
 
     [Fact]
-    public async Task WithDefaults_WithADomainException_WritesConvertedKeysAndTheRawTypeValue()
+    public async Task WithDefaults_WithADomainException_WritesConvertedKeysAndTheShortTypeName()
     {
         (WebApplication app, HttpClient client) = await App();
         await using (app)
@@ -122,7 +138,7 @@ public sealed class ProblemDetailsOptionsExtensionsIntegrationTests
             // keys travel through the configured policy...
             Assert.True(body.TryGetProperty("aggregate_id", out JsonElement _));
             Assert.True(body.TryGetProperty("aggregate_code", out JsonElement _));
-            // ...but the type is a data VALUE and stays raw, so client + log correlation see one spelling.
+            // ...but the type is a data VALUE: its short name, which the policy does not convert.
             Assert.Equal("DomainException", body.GetProperty("aggregate_type").GetString());
             Assert.Equal("GET /domain", body.GetProperty("instance").GetString());
         }
@@ -188,6 +204,38 @@ public sealed class ProblemDetailsOptionsExtensionsIntegrationTests
     }
 
     [Fact]
+    public async Task WithDefaults_WithAValidationProblemResult_KeepsItsErrorsUnderOneKey()
+    {
+        (WebApplication app, HttpClient client) = await App();
+        await using (app)
+        {
+            HttpResponseMessage response = await client.GetAsync(
+                "/validation-problem",
+                TestContext.Current.CancellationToken);
+
+            // JsonDocument keeps the last of two equal keys, so the raw text is what shows a duplicate.
+            string json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.Single(Regex.Matches(json, "\"errors\":"));
+            JsonElement errors = JsonDocument.Parse(json).RootElement.GetProperty("errors");
+            Assert.Equal("required", errors.GetProperty("name")[0].GetString());
+        }
+    }
+
+    [Fact]
+    public async Task WithDefaults_WithAnInstanceSetByTheEndpoint_KeepsIt()
+    {
+        (WebApplication app, HttpClient client) = await App();
+        await using (app)
+        {
+            HttpResponseMessage response = await client.GetAsync(
+                "/problem-with-instance",
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal("/orders/42", (await Body(response)).GetProperty("instance").GetString());
+        }
+    }
+
+    [Fact]
     public async Task WithDefaults_WithAnInvalidFieldTypeInTheBody_GroupsTheErrorByConvertedFieldName()
     {
         (WebApplication app, HttpClient client) = await App();
@@ -200,6 +248,23 @@ public sealed class ProblemDetailsOptionsExtensionsIntegrationTests
 
             JsonElement errors = (await Body(response)).GetProperty("errors");
             Assert.Equal("'value' has an invalid data type format.", errors.GetProperty("value")[0].GetString());
+        }
+    }
+
+    [Fact]
+    public async Task WithDefaults_WithMissingRequiredProperties_GroupsAnErrorUnderEachConvertedFieldName()
+    {
+        (WebApplication app, HttpClient client) = await App();
+        await using (app)
+        {
+            HttpResponseMessage response = await client.PostAsync(
+                "/person",
+                new StringContent("{}", Encoding.UTF8, "application/json"),
+                TestContext.Current.CancellationToken);
+
+            JsonElement errors = (await Body(response)).GetProperty("errors");
+            Assert.Equal("'first_name' must be present.", errors.GetProperty("first_name")[0].GetString());
+            Assert.Equal("'last_name' must be present.", errors.GetProperty("last_name")[0].GetString());
         }
     }
 
