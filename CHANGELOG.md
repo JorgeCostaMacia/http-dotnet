@@ -2,6 +2,17 @@
 
 Every released version, newest first. Each entry starts with what a consumer of these packages has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 5.1.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [7.0.1](https://github.com/JorgeCostaMacia/http-dotnet/compare/v7.0.0...v7.0.1) (2026-12-09)
+
+
+### Fixed
+
+* a JSON request body that sets aggregateId and no aggregateCorrelationId has that id as its correlation id ([d44bd3b](https://github.com/JorgeCostaMacia/http-dotnet/commit/d44bd3b4a7be368114ba85900c41f421a42186d4))
+* close the gaps that the full review found in error bodies, request logging and OpenAPI ([d44bd3b](https://github.com/JorgeCostaMacia/http-dotnet/commit/d44bd3b4a7be368114ba85900c41f421a42186d4))
+* register UseSerilogRequestLogging before UseExceptionHandler and authentication, as the Http.Serilog README now says, so the RequestEnd event has the status code that the client gets ([d44bd3b](https://github.com/JorgeCostaMacia/http-dotnet/commit/d44bd3b4a7be368114ba85900c41f421a42186d4))
+* to log each exception once, set the Serilog override for Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware that the Http.Exception.Serilog README gives ([d44bd3b](https://github.com/JorgeCostaMacia/http-dotnet/commit/d44bd3b4a7be368114ba85900c41f421a42186d4))
+* with a naming policy other than camelCase, the OpenAPI document names the enrichment fields as the response does, so generate its clients again ([d44bd3b](https://github.com/JorgeCostaMacia/http-dotnet/commit/d44bd3b4a7be368114ba85900c41f421a42186d4))
+
 ## [7.0.0](https://github.com/JorgeCostaMacia/http-dotnet/compare/v6.0.0...v7.0.0) (2026-12-08)
 
 
