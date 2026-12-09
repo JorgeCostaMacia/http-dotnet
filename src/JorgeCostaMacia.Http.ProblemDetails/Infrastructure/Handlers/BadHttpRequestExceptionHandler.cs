@@ -96,9 +96,17 @@ internal static class BadHttpRequestExceptionHandler
 
         if (missings.Any())
         {
-            ctx.ProblemDetails.Extensions[namingPolicy.ConvertName("Errors")] = missings.ToDictionary(
-                field => namingPolicy.ConvertName(field),
-                field => new string[] { $"'{namingPolicy.ConvertName(field)}' must be present." });
+            // The path is the object that misses the properties: "$.lines[1]" with 'qty' is lines[1].qty.
+            string parent = JsonPath(exception.Path, namingPolicy);
+            List<string> keys = missings
+                .Select(field => parent.Length > 0
+                    ? $"{parent}.{namingPolicy.ConvertName(field)}"
+                    : namingPolicy.ConvertName(field))
+                .ToList();
+
+            ctx.ProblemDetails.Extensions[namingPolicy.ConvertName("Errors")] = keys.ToDictionary(
+                key => key,
+                key => new string[] { $"'{key}' must be present." });
         }
         else
         {
@@ -123,12 +131,10 @@ internal static class BadHttpRequestExceptionHandler
         JsonNamingPolicy namingPolicy
     )
     {
-        string? fieldRaw = exception.Path?.Split('.').LastOrDefault()?.TrimStart('$');
+        string field = JsonPath(exception.Path, namingPolicy);
 
-        if (!string.IsNullOrEmpty(fieldRaw))
+        if (field.Length > 0)
         {
-            string field = namingPolicy.ConvertName(fieldRaw);
-
             ctx.ProblemDetails.Extensions[namingPolicy.ConvertName("Errors")] = new Dictionary<string, string[]>
             {
                 { field, new string[] { $"'{field}' has an invalid data type format." } }
@@ -144,5 +150,54 @@ internal static class BadHttpRequestExceptionHandler
                 }
             };
         }
+    }
+
+    /// <summary>
+    /// Turns the path that System.Text.Json reports (<c>$.lines[1].productName</c>) into the key of
+    /// <c>errors</c> (<c>lines[1].productName</c>): the <c>$</c> root is dropped, each property name goes
+    /// through the naming policy, and each index and each name in brackets (<c>['a b']</c>, a dictionary
+    /// key) stays as the client sent it. The root alone gives an empty string.
+    /// </summary>
+    /// <param name="path">The <see cref="JsonException.Path"/>, or <see langword="null"/>.</param>
+    /// <param name="namingPolicy">The naming policy used to convert the property names.</param>
+    /// <returns>The JSON path of the field, or an empty string for the root.</returns>
+    private static string JsonPath(
+        string? path,
+        JsonNamingPolicy namingPolicy
+    )
+    {
+        System.Text.StringBuilder key = new System.Text.StringBuilder();
+        string body = path is null ? string.Empty : path.TrimStart('$');
+        int i = 0;
+
+        while (i < body.Length)
+        {
+            if (body[i] == '[')
+            {
+                // A quoted name ends at "']", which a ']' inside the quotes cannot end early.
+                int end = body.Length > i + 1 && body[i + 1] == '\''
+                    ? body.IndexOf("']", i + 2, StringComparison.Ordinal) + 1
+                    : body.IndexOf(']', i + 1);
+                end = end > i ? end : body.Length - 1;
+                key.Append(body, i, end - i + 1);
+                i = end + 1;
+            }
+            else
+            {
+                int start = body[i] == '.' ? i + 1 : i;
+                int end = body.IndexOfAny(new char[] { '.', '[' }, start);
+                end = end < 0 ? body.Length : end;
+
+                if (end > start)
+                {
+                    key.Append(key.Length > 0 ? "." : string.Empty);
+                    key.Append(namingPolicy.ConvertName(body[start..end]));
+                }
+
+                i = end;
+            }
+        }
+
+        return key.ToString();
     }
 }

@@ -54,6 +54,23 @@ file sealed record Person
     public required string LastName { get; init; }
 }
 
+file sealed record Order
+{
+    public required OrderAddress Address { get; init; }
+
+    public required List<OrderLine> Lines { get; init; }
+}
+
+file sealed record OrderAddress
+{
+    public required int ZipCode { get; init; }
+}
+
+file sealed record OrderLine
+{
+    public required int Quantity { get; init; }
+}
+
 /// <summary>
 /// End-to-end tests over <see cref="ProblemDetailsOptionsExtensions.WithDefaults"/> through the real
 /// ASP.NET Core exception pipeline (<c>UseExceptionHandler</c> → <c>IProblemDetailsService</c> → the
@@ -94,6 +111,7 @@ public sealed class ProblemDetailsOptionsExtensionsIntegrationTests
         app.MapGet("/boom", void () => throw new InvalidOperationException("crash"));
         app.MapPost("/typed", (Payload payload) => Results.Ok(payload));
         app.MapPost("/person", (Person person) => Results.Ok(person));
+        app.MapPost("/order", (Order order) => Results.Ok(order));
         app.MapGet(
             "/validation-problem",
             () => Results.ValidationProblem(
@@ -248,6 +266,43 @@ public sealed class ProblemDetailsOptionsExtensionsIntegrationTests
 
             JsonElement errors = (await Body(response)).GetProperty("errors");
             Assert.Equal("'value' has an invalid data type format.", errors.GetProperty("value")[0].GetString());
+        }
+    }
+
+    [Fact]
+    public async Task WithDefaults_WithAnInvalidValueInANestedField_KeysTheErrorByItsFullPath()
+    {
+        (WebApplication app, HttpClient client) = await App();
+        await using (app)
+        {
+            HttpResponseMessage response = await client.PostAsync(
+                "/order",
+                new StringContent("{\"address\":{\"zip_code\":\"x\"},\"lines\":[]}", Encoding.UTF8, "application/json"),
+                TestContext.Current.CancellationToken);
+
+            JsonProperty error = Assert.Single((await Body(response)).GetProperty("errors").EnumerateObject());
+            Assert.Equal("address.zip_code", error.Name);
+            Assert.Equal("'address.zip_code' has an invalid data type format.", error.Value[0].GetString());
+        }
+    }
+
+    [Fact]
+    public async Task WithDefaults_WithARequiredPropertyMissingInACollectionItem_KeysTheErrorByItsFullPath()
+    {
+        (WebApplication app, HttpClient client) = await App();
+        await using (app)
+        {
+            HttpResponseMessage response = await client.PostAsync(
+                "/order",
+                new StringContent(
+                    "{\"address\":{\"zip_code\":1},\"lines\":[{\"quantity\":1},{}]}",
+                    Encoding.UTF8,
+                    "application/json"),
+                TestContext.Current.CancellationToken);
+
+            JsonProperty error = Assert.Single((await Body(response)).GetProperty("errors").EnumerateObject());
+            Assert.Equal("lines[1].quantity", error.Name);
+            Assert.Equal("'lines[1].quantity' must be present.", error.Value[0].GetString());
         }
     }
 
