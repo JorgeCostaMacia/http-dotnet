@@ -39,7 +39,7 @@ end_of_line = crlf
 # ------------------------------------------------------------------------------------------
 
 # --- Namespaces & usings ---
-# File-scoped namespaces: 'namespace JorgeCostaMacia.Http.Infrastructure;' (no braces)
+# File-scoped namespaces: 'namespace JorgeCostaMacia.Http.Domain;' (no braces)
 csharp_style_namespace_declarations = file_scoped:warning
 # Namespace must match the folder path (RootNamespace + folders): Domain/ -> .Domain, Infrastructure/ -> .Infrastructure
 dotnet_style_namespace_match_folder = true:warning
@@ -277,6 +277,6 @@ dotnet_naming_rule.type_parameters_t_prefixed.severity = warning
 # ------------------------------------------------------------------------------------------
 # Analyzer severities / intentional suppressions
 # ------------------------------------------------------------------------------------------
-# Building-block types intentionally share their name with the package namespace
-# (Aggregate, GuidMySqlConverter). The .Domain sub-namespace keeps usage unambiguous.
+# A type may share its name with its package namespace on purpose: ProblemDetails in
+# JorgeCostaMacia.Http.ProblemDetails. The .Domain sub-namespace keeps usage unambiguous.
 dotnet_diagnostic.CA1724.severity = none

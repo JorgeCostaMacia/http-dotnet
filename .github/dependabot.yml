@@ -35,6 +35,12 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Serilog.AspNetCore"
         update-types: ["version-update:semver-major"]
+      # Their types are in the public API of these packages, so their major is a major here too. It comes by hand,
+      # as a breaking change, never as a fix(deps) patch.
+      - dependency-name: "JorgeCostaMacia.DDD.Exception"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "FluentValidation"
+        update-types: ["version-update:semver-major"]
     groups:
       packages:
         patterns: ["*"]
