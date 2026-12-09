@@ -7,7 +7,7 @@ Every released version, newest first. Each entry starts with what a consumer of 
 
 ### ⚠ BREAKING CHANGES
 
-* log every exception of the exception handler as RequestFail, with the level as the outcome
+* the exception handler no longer logs `RequestCrash`. An unexpected exception is `RequestFail` at level Error. A query, a dashboard or an alert on `RequestCrash` must filter on `RequestFail` and the level Error. While some services still run 6.x, one filter covers both: `RequestCrash`, or `RequestFail` at Error.
 
 ### Added
 
