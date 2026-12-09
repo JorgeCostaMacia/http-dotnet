@@ -27,7 +27,7 @@ Every error response gets `requestId`, `traceId` and `nodeId`, and an `instance`
 
 `aggregateType` is the short name of the type, as `Type.Name` gives it: `Shop.Orders.OrderNotFoundException` gives `OrderNotFoundException`, a nested `Shop.Errors+OrderNotFound` gives `OrderNotFound`, and a generic type keeps its arity, ``NotFoundException`1``.
 
-The keys of `errors` are the JSON paths of the properties, each segment converted by the naming policy and each index kept: `firstName`, `address.streetName`, `lines[1].productName`. Each message names the same path in place of the display name that FluentValidation writes, so `'First Name' must not be empty.` becomes `'firstName' must not be empty.`, in the language of the request culture.
+The keys of `errors` are the JSON paths of the properties, each segment converted by the naming policy and each index kept: `firstName`, `address.streetName`, `lines[1].productName`. A request body that cannot be bound uses the same paths: a text in the number `address.zip` gives `'address.zip' has an invalid data type format.`, and a required `qty` missing in the second line gives `'lines[1].qty' must be present.`. A dictionary key in brackets (`tags['a b']`) stays as the client sent it, and a body of the wrong type at the root keeps the `request` key. Each message names the same path in place of the display name that FluentValidation writes, so `'First Name' must not be empty.` becomes `'firstName' must not be empty.`, in the language of the request culture.
 
 A `CustomizeProblemDetails` that the app sets before `WithDefaults` is kept and runs after the defaults, so it can add fields or change them:
 

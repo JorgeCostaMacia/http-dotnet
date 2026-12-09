@@ -171,4 +171,84 @@ public sealed class BadHttpRequestExceptionHandlerTests
             Assert.IsType<Dictionary<string, string[]>>(ctx.ProblemDetails.Extensions["errors"]);
         Assert.Equal("One or more fields have an invalid data type format.", Assert.Single(errors["request"]));
     }
+
+    // The paths below are the ones that System.Text.Json reports on net10 for each kind of failure.
+    [Fact]
+    public void Handle_WithAnInvalidValueInANestedField_KeysTheErrorByItsFullPath()
+    {
+        Dictionary<string, string[]> errors = Errors(Invalid("$.address.zip"));
+
+        Assert.Equal("'address.zip' has an invalid data type format.", Assert.Single(Assert.Single(errors).Value));
+        Assert.Equal("address.zip", Assert.Single(errors).Key);
+    }
+
+    [Fact]
+    public void Handle_WithAnInvalidValueInACollectionItem_KeepsTheIndex()
+    {
+        Dictionary<string, string[]> errors = Errors(Invalid("$.lines[1].qty"));
+
+        Assert.Equal("lines[1].qty", Assert.Single(errors).Key);
+    }
+
+    [Fact]
+    public void Handle_WithAPathSentInAnotherCase_ConvertsEachName()
+    {
+        Dictionary<string, string[]> errors = Errors(Invalid("$.Address.Zip"));
+
+        Assert.Equal("address.zip", Assert.Single(errors).Key);
+    }
+
+    [Fact]
+    public void Handle_WithANameInBrackets_KeepsItAsSent()
+    {
+        Dictionary<string, string[]> errors = Errors(Invalid("$.tags['a b']"));
+
+        Assert.Equal("tags['a b']", Assert.Single(errors).Key);
+    }
+
+    [Fact]
+    public void Handle_WithAnInvalidValueAtTheRoot_FallsBackToOneRequestError()
+    {
+        Dictionary<string, string[]> errors = Errors(Invalid("$"));
+
+        Assert.Equal("One or more fields have an invalid data type format.", Assert.Single(errors["request"]));
+    }
+
+    [Fact]
+    public void Handle_WithMissingRequiredPropertiesInANestedObject_PrefixesThePathOfTheObject()
+    {
+        Dictionary<string, string[]> errors = Errors(Missing("Address", "zip", "$.address"));
+
+        Assert.Equal("'address.zip' must be present.", Assert.Single(errors["address.zip"]));
+    }
+
+    [Fact]
+    public void Handle_WithMissingRequiredPropertiesInACollectionItem_PrefixesThePathOfTheItem()
+    {
+        Dictionary<string, string[]> errors = Errors(Missing("Line", "qty", "$.lines[1]"));
+
+        Assert.Equal("'lines[1].qty' must be present.", Assert.Single(errors["lines[1].qty"]));
+    }
+
+    private static JsonException Invalid(string path)
+        => new JsonException("The JSON value could not be converted to System.Int32.", path, 0, 0);
+
+    private static JsonException Missing(
+        string type,
+        string field,
+        string path
+    ) => new JsonException(
+        $"JSON deserialization for type '{type}' was missing required properties including: '{field}'.",
+        path,
+        0,
+        0);
+
+    private static Dictionary<string, string[]> Errors(JsonException inner)
+    {
+        Microsoft.AspNetCore.Http.ProblemDetailsContext ctx = Context();
+
+        BadHttpRequestExceptionHandler.Handle(ctx, new BadHttpRequestException("bad", inner), JsonNamingPolicy.CamelCase);
+
+        return Assert.IsType<Dictionary<string, string[]>>(ctx.ProblemDetails.Extensions["errors"]);
+    }
 }
