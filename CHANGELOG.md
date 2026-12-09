@@ -2,6 +2,17 @@
 
 Every released version, newest first. Each entry starts with what a consumer of these packages has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 5.1.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [9.0.0](https://github.com/JorgeCostaMacia/http-dotnet/compare/v8.0.0...v9.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** the packages that map the domain exceptions (JorgeCostaMacia.Http.Exception, JorgeCostaMacia.Http.Exception.Serilog and JorgeCostaMacia.Http.ProblemDetails) now need JorgeCostaMacia.DDD.Exception 13.0.2 or later. Its API is the same as in 12.x. If your project references JorgeCostaMacia.DDD.Exception 12.x directly, raise it to 13.0.2, or the restore fails with NU1605 (package downgrade). The other JorgeCostaMacia.DDD.* packages can stay on 12.x, but 13.x changes the range of the date and UUID value objects: read the ddd-dotnet 13.0.0 notes before you raise them.
+
+### Fixed
+
+* **deps:** require JorgeCostaMacia.DDD.Exception 13.0.2, and bump Serilog and Microsoft.* ([#23](https://github.com/JorgeCostaMacia/http-dotnet/issues/23)) ([b0f5fce](https://github.com/JorgeCostaMacia/http-dotnet/commit/b0f5fced9839c4ab612f31e48cfc530c389f1cd2))
+
 ## [8.0.0](https://github.com/JorgeCostaMacia/http-dotnet/compare/v7.0.1...v8.0.0) (2026-12-09)
 
 
