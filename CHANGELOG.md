@@ -2,6 +2,17 @@
 
 Every released version, newest first. Each entry starts with what a consumer of these packages has to do, when there is something, then lists every change that reaches them. Changes to the docs, CI, tests or build alone are not listed. Up to 5.1.1, an entry listed only what to act on, and versions with nothing to act on were not listed.
 
+## [8.0.0](https://github.com/JorgeCostaMacia/http-dotnet/compare/v7.0.1...v8.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* key the errors of a request body that cannot be bound by the full JSON path
+
+### Added
+
+* key the errors of a request body that cannot be bound by the full JSON path ([ee8457f](https://github.com/JorgeCostaMacia/http-dotnet/commit/ee8457f675aa82b3256255cdc89ae1e183be6a53))
+
 ## [7.0.1](https://github.com/JorgeCostaMacia/http-dotnet/compare/v7.0.0...v7.0.1) (2026-12-09)
 
 
